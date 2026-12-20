@@ -1,0 +1,34 @@
+digraph OrderController_create {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP POST /order/create", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    valid [label="@Valid 校验 OrderForm\n(name/phone/address/openid/items)", shape=box, style=filled, fillcolor="#e2e3e5"];
+    hasErr [label="bindingResult\nhasErrors()?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    paramErr [label="log.error + 抛出 OrderException\nResultEnum.PARAM_ERROR", shape=box, style=filled, fillcolor="#f8d7da"];
+    convert [label="OrderForm2OrderDTOConverter.convert\nGson 解析 items -> List<OrderDetail>", shape=box, style=filled, fillcolor="#d1ecf1"];
+    jsonErr [label="解析异常\n抛出 OrderException(PARAM_ERROR)", shape=box, style=filled, fillcolor="#f8d7da"];
+    empty [label="orderDetailList\n为空?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    cartErr [label="log.error + 抛出 OrderException\nResultEnum.CART_EMPTY", shape=box, style=filled, fillcolor="#f8d7da"];
+    create [label="orderService.create(orderDTO)\nBeanUtils 拷贝 + 设置金额/状态/订单号/时间\norderMasterRepository.save(orderMaster)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    map [label="构造 Map(orderId = result.getOrderId())", shape=box, style=filled, fillcolor="#e2e3e5"];
+    ok [label="ResultVOUtil.success(map)\ncode=0, msg=\"成功\", data={orderId}", shape=box, style=filled, fillcolor="#d4edda"];
+    end [label="返回 JSON 响应", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+
+    start -> valid;
+    valid -> hasErr;
+    hasErr -> paramErr [label="是"];
+    hasErr -> convert [label="否"];
+    convert -> jsonErr [label="解析失败", style=dotted, color="#999999"];
+    jsonErr -> end [label="异常响应", style=dotted, color="#999999"];
+    convert -> empty [label="成功"];
+    empty -> cartErr [label="是"];
+    cartErr -> end [style=dotted, color="#999999", label="异常响应"];
+    empty -> create [label="否"];
+    create -> map;
+    map -> ok;
+    ok -> end;
+}

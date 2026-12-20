@@ -20,7 +20,8 @@ order
 ├── pom.xml
 ├── docs
 │   ├── order-module-config.md                    # 模块配置说明
-│   └── order-data-layer.md                       # 数据层（实体、仓储、枚举与测试）说明
+│   ├── order-data-layer.md                       # 数据层（实体、仓储、枚举与测试）说明
+│   └── order-create-flow.md                      # 下单流程（DTO、服务层、控制器）说明
 └── src
     ├── main
     │   ├── java
@@ -67,3 +68,4 @@ mvn clean package
 
 - [order 模块配置说明](docs/order-module-config.md)
 - [order 订单数据层说明](docs/order-data-layer.md)
+- [order 下单流程说明](docs/order-create-flow.md)

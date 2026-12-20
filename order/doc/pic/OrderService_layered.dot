@@ -1,0 +1,39 @@
+digraph OrderService_layered {
+    graph [rankdir=TB, nodesep=0.45, ranksep=0.55, fontname="Microsoft YaHei", bgcolor="white"];
+    node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=11, margin="0.18,0.10", color="#6c757d", penwidth=1.0];
+    edge [fontname="Microsoft YaHei", fontsize=10, color="#495057", arrowsize=0.8];
+
+    client [label="HTTP 客户端\nPOST /order/create", shape=ellipse, fillcolor="#e8f0fe", color="#4a6fa5"];
+    controller [label="OrderController\n@RestController\nPOST /order/create", fillcolor="#cfe2ff", color="#4a6fa5"];
+
+    service [label="OrderService\n（接口）\ncreate(OrderDTO)", fillcolor="#d1ecf1", color="#2c7a7b"];
+    impl [label="OrderServiceImpl\n@Service", fillcolor="#d1ecf1", color="#2c7a7b"];
+    mrepo [label="OrderMasterRepository\nJpaRepository", fillcolor="#fff3cd", color="#b58105"];
+    drepo [label="OrderDetailRepository\nJpaRepository（已注入，暂未使用）", fillcolor="#fff3cd", color="#b58105"];
+    master [label="OrderMaster\n@Entity -> order_master", fillcolor="#d4edda", color="#2f7d32"];
+    detail [label="OrderDetail\n@Entity -> order_detail", fillcolor="#d4edda", color="#2f7d32"];
+    db [label="MySQL\nSpringCloud_Sell", shape=cylinder, fillcolor="#f8d7da", color="#a94442"];
+
+    form [label="OrderForm（参数 + @NotEmpty）", fillcolor="#e2e3e5", color="#6c757d"];
+    converter [label="OrderForm2OrderDTOConverter\nGson 解析", fillcolor="#e2e3e5", color="#6c757d"];
+    vo [label="VO / ResultVOUtil\nResultVO", fillcolor="#e2e3e5", color="#6c757d"];
+    util [label="KeyUtil\n时间+随机数", fillcolor="#e2e3e5", color="#6c757d"];
+    enums [label="enums\nOrderStatusEnum / PayStatusEnum / ResultEnum", fillcolor="#e2e3e5", color="#6c757d"];
+    exception [label="OrderException\n（无全局异常处理器）", fillcolor="#f8d7da", color="#a94442"];
+
+    client -> controller [label="HTTP 请求"];
+    controller -> form [style=dashed, label="参数绑定/校验"];
+    controller -> converter [style=dashed, label="OrderForm -> OrderDTO"];
+    controller -> vo [style=dashed, label="包装响应"];
+    controller -> exception [style=dotted, label="校验失败抛出"];
+    controller -> service [label="create(orderDTO)"];
+    service -> impl [label="实现"];
+    impl -> util [style=dashed, label="生成 orderId"];
+    impl -> enums [style=dashed, label="状态码"];
+    impl -> mrepo [label="save(orderMaster)"];
+    mrepo -> master [label="映射"];
+    master -> db [label="order_master"];
+    impl -> drepo [style=dotted, label="已注入未使用"];
+    drepo -> detail [label="映射"];
+    detail -> db [label="order_detail"];
+}
