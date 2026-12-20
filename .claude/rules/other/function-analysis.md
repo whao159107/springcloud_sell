@@ -7,6 +7,23 @@
 - 用户要求生成函数/模块的文档
 - 用户要求补充或更新分析文档
 
+## 技术栈规则：Java Spring Web 项目按分层分析
+
+满足「Java + Spring Web（Spring MVC / Spring Boot Web，含 `@Controller` / `@RestController`）」时，**必须按分层调用链分析**，不得只孤立罗列函数：
+
+1. **入口层**：从 HTTP 入口开始，写清 Controller 类路径、方法路径、请求参数、返回类型。
+2. **分层顺序**（按项目实际存在的层展开，缺失的层跳过并说明，不得跳层）：
+   - `Controller` → `Service` 接口 → `ServiceImpl`（`@Service`）
+   - → `Repository` / `Mapper` / `DAO`
+   - → `Entity` / `DO`（JPA 实体或表映射）
+   - 辅助层：`VO` / `DTO` / `Enum` / 配置（`application.yml`）
+3. **调用链主线**：从 Controller 入口方法逐层向下追踪，说明每层调用了哪个方法、传入什么、返回什么；Controller 不得越过 Service 直接分析 Repository。
+4. **接口与实现分离**：Service 接口与实现类分别列出，说明接口职责、实现类如何调用下一层。
+5. **第 3 节排列顺序**：主要函数按「Controller → Service 接口 → ServiceImpl → Repository/Mapper/DAO → Entity」的顺序展开；每层至少覆盖本次调用链涉及的关键函数。
+6. **分层调用图**：至少包含一张分层架构/调用图，展示 `Controller → Service 接口 → ServiceImpl → Repository/Mapper → Entity → DB`；子函数图沿用主流程图规范。
+7. **数据访问说明**：Spring Data JPA 需说明方法名派生查询对应的 SQL 条件；MyBatis 需说明 Mapper 方法对应的 SQL/XML 映射。
+8. **对象转换说明**：Entity 与 VO/DTO 的转换（字段映射、`BeanUtils.copyProperties`、手写转换等）必须单独说明，不得省略。
+
 ## 文档结构（6 节固定模板）
 
 参考样例：项目内已有的 `*分析.md` 文档（如有）

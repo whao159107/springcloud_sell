@@ -1,0 +1,38 @@
+digraph ProductController_list {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP GET /product/list", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    step1 [label="步骤1：productService.findUpAll()\n查询 product_info 中 product_status = 0", shape=box, style=filled, fillcolor="#d1ecf1"];
+    step2 [label="步骤2：productInfoList.stream()\n提取 categoryType 列表", shape=box, style=filled, fillcolor="#e2e3e5"];
+    step3 [label="步骤3：categoryService.findByCategoryTypeIn(...)\n查询 product_category", shape=box, style=filled, fillcolor="#d1ecf1"];
+    loopCat [label="遍历 categoryList", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    newVO [label="创建 ProductVO\n设置 categoryName / categoryType", shape=box, style=filled, fillcolor="#e2e3e5"];
+    loopInfo [label="遍历 productInfoList", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    eq [label="categoryType 相等？", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    copy [label="BeanUtils.copyProperties\n生成 ProductInfoVO 并加入列表", shape=box, style=filled, fillcolor="#d1ecf1"];
+    setList [label="productVO.setProductInfoVOList(...)\nproductVOList.add(productVO)", shape=box, style=filled, fillcolor="#e2e3e5"];
+    emptyHint [label="categoryList 为空时\nproductVOList = []", shape=box, style=filled, fillcolor="#f8d7da"];
+    wrap [label="组装 ResultVO\ncode = 0, msg = \"成功\", data = productVOList", shape=box, style=filled, fillcolor="#d4edda"];
+    end [label="返回 JSON 响应", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+
+    start -> step1;
+    step1 -> step2;
+    step2 -> step3;
+    step3 -> loopCat;
+    loopCat -> newVO [label="有下一个类目"];
+    newVO -> loopInfo;
+    loopInfo -> eq [label="有下一个商品"];
+    eq -> copy [label="是"];
+    copy -> loopInfo [label="继续遍历"];
+    eq -> loopInfo [label="否", style=dotted, color="#999999"];
+    loopInfo -> setList [label="遍历结束"];
+    setList -> loopCat [label="继续下一个类目"];
+    loopCat -> wrap [label="遍历结束"];
+    loopCat -> emptyHint [label="无类目", style=dotted, color="#999999"];
+    emptyHint -> wrap;
+    wrap -> end;
+}
