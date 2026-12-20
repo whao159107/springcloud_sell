@@ -45,3 +45,4 @@ mvn spring-boot:run
 - 默认引入 `spring-cloud-starter-netflix-eureka-server` 依赖。
 - 启动类已添加 `@EnableEurekaServer`，服务监听 `8761` 端口，访问 `http://localhost:8761` 可查看 Eureka 控制台。
 - 配置位于 `src/main/resources/application.yml`，已关闭向自身注册（`register-with-eureka: false`）。
+- 已关闭自我保护模式（`enable-self-preservation: false`），并将剔除检查间隔缩短为 5 秒（`eviction-interval-timer-in-ms: 5000`），便于本地开发时及时剔除已停止的实例（仅建议开发环境使用）。
