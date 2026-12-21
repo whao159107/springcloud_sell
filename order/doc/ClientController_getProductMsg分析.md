@@ -2,7 +2,7 @@
 
 > 所属类：`com.imooc.order.controller.ClientController`
 > 功能：order 服务对外提供 `GET /getProductMsg`，通过 **OpenFeign 声明式客户端** `ProductClient` 按服务名 `product` 调用 product 服务的 `GET /msg`，记录并返回响应文本
-> 相关文档：[product ServerController.msg 分析](../../product/doc/ServerController_msg分析.md) | [order 下单流程说明](../docs/order-create-flow.md)
+> 相关文档：[product ServerController.msg 分析](../../product/doc/ServerController_msg分析.md) | [ClientController.getProductList 分析](ClientController_getProductList分析.md) | [order 下单流程说明](../docs/order-create-flow.md)
 
 ---
 

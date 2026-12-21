@@ -1,0 +1,31 @@
+digraph ProductController_listForOrder {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP POST /product/listForOrder\n@RequestBody List<String> productIdList", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    ctrl [label="ProductController.listForOrder()", shape=box, style=filled, fillcolor="#e2e3e5"];
+    svc [label="productService.findList(productIdList)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    impl [label="ProductServiceImpl.findList()", shape=box, style=filled, fillcolor="#d1ecf1"];
+    repo [label="ProductInfoRepository.findByProductIdIn()\nJPA 派生查询：where product_id in (?)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    db [label="MySQL SpringCloud_Sell\nproduct_info 表", shape=cylinder, style=filled, fillcolor="#fff3cd"];
+    hasRow [label="查询结果\n为空?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    empty [label="返回空列表 []", shape=box, style=filled, fillcolor="#f8d7da"];
+    rows [label="返回匹配的商品实体列表\nList<ProductInfo>", shape=box, style=filled, fillcolor="#d4edda"];
+    json [label="Jackson 序列化为 JSON 数组\n(直接返回实体，未封装 ResultVO)", shape=box, style=filled, fillcolor="#e2e3e5"];
+    end [label="HTTP 200 JSON 响应", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+
+    start -> ctrl;
+    ctrl -> svc;
+    svc -> impl;
+    impl -> repo;
+    repo -> db [label="SQL"];
+    db -> hasRow;
+    hasRow -> empty [label="是"];
+    hasRow -> rows [label="否"];
+    empty -> json;
+    rows -> json;
+    json -> end;
+}

@@ -1,0 +1,32 @@
+digraph ClientController_getProductList {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP GET /getProductList", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    ctrl [label="ClientController.getProductList()", shape=box, style=filled, fillcolor="#e2e3e5"];
+    feign [label="productClient.listForOrder(\nArrays.asList(\"164103465734242707\"))", shape=box, style=filled, fillcolor="#d1ecf1"];
+    proxy [label="Feign 代理\n@PostMapping(\"/product/listForOrder\")\n服务名 product + LoadBalancer 选实例", shape=box, style=filled, fillcolor="#d1ecf1"];
+    prod [label="product 服务\nProductController.listForOrder()", shape=box, style=filled, fillcolor="#cfe2ff"];
+    db [label="ProductInfoRepository\n-> MySQL product_info", shape=box, style=filled, fillcolor="#fff3cd"];
+    ok [label="反序列化为\nList<ProductInfo>", shape=box, style=filled, fillcolor="#d4edda"];
+    err [label="无实例 / 调用失败 / 405 等\n抛 FeignException 等异常\n(未捕获，返回 500)", shape=box, style=filled, fillcolor="#f8d7da"];
+    log [label="log.info(\"response={}\", productInfoList)", shape=box, style=filled, fillcolor="#e2e3e5"];
+    ret [label="返回字符串 \"ok\"", shape=box, style=filled, fillcolor="#d4edda"];
+    end [label="HTTP 200 响应 ok", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+
+    start -> ctrl;
+    ctrl -> feign;
+    feign -> proxy;
+    proxy -> prod [label="HTTP 请求"];
+    prod -> db;
+    db -> prod;
+    prod -> ok [label="200 JSON 数组"];
+    prod -> err [label="异常", style=dotted, color="#999999"];
+    err -> end [style=dotted, color="#999999", label="异常响应"];
+    ok -> log;
+    log -> ret;
+    ret -> end;
+}

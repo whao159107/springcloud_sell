@@ -1,0 +1,20 @@
+digraph ProductController_listForOrder_layered {
+    graph [rankdir=TB, nodesep=0.45, ranksep=0.55, fontname="Microsoft YaHei", bgcolor="white"];
+    node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=11, margin="0.18,0.10", color="#6c757d", penwidth=1.0];
+    edge [fontname="Microsoft YaHei", fontsize=10, color="#495057", arrowsize=0.8];
+
+    caller [label="调用方：order 模块\nClientController / Feign ProductClient", shape=ellipse, fillcolor="#e8f0fe", color="#4a6fa5"];
+    ctrl [label="ProductController\n@RestController\nPOST /product/listForOrder", fillcolor="#cfe2ff", color="#4a6fa5"];
+    svc [label="ProductService（接口）\nfindList(List<String>)", fillcolor="#d1ecf1", color="#2c7a7b"];
+    impl [label="ProductServiceImpl\n@Service", fillcolor="#d1ecf1", color="#2c7a7b"];
+    repo [label="ProductInfoRepository\nJpaRepository\nfindByProductIdIn()", fillcolor="#fff3cd", color="#b58105"];
+    entity [label="ProductInfo\n@Entity -> product_info", fillcolor="#d4edda", color="#2f7d32"];
+    db [label="MySQL\nSpringCloud_Sell", shape=cylinder, fillcolor="#f8d7da", color="#a94442"];
+
+    caller -> ctrl [label="POST + JSON 数组请求体"];
+    ctrl -> svc;
+    svc -> impl;
+    impl -> repo;
+    repo -> entity;
+    entity -> db [label="JPA/SQL"];
+}
