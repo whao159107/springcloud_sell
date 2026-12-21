@@ -2,7 +2,7 @@
 
 > 所属类：`com.imooc.order.controller.ClientController`
 > 功能：order 服务对外提供 `GET /getProductList`，通过 Feign 客户端 `ProductClient.listForOrder()` 批量查询商品信息并打印日志，固定返回 `"ok"`
-> 相关文档：[ClientController.getProductMsg 分析](ClientController_getProductMsg分析.md) | [ProductController.listForOrder 分析](../../product/doc/ProductController_listForOrder分析.md)
+> 相关文档：[ClientController.getProductMsg 分析](ClientController_getProductMsg分析.md) | [ClientController.productDecreaseStock 分析](ClientController_productDecreaseStock分析.md) | [ProductController.listForOrder 分析](../../product/doc/ProductController_listForOrder分析.md)
 
 ---
 

@@ -1,0 +1,34 @@
+digraph ClientController_productDecreaseStock {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP GET /productDecreaseStock", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    ctrl [label="ClientController.productDecreaseStock()", shape=box, style=filled, fillcolor="#e2e3e5"];
+    feign [label="productClient.decreaseStock(\nArrays.asList(new CartDTO(\"164103465734242707\", 2)))", shape=box, style=filled, fillcolor="#d1ecf1"];
+    proxy [label="Feign 代理\n@PostMapping(\"/product/decreaseStock\")\n服务名 product + LoadBalancer 选实例", shape=box, style=filled, fillcolor="#d1ecf1"];
+    prod [label="product 服务\nProductController.decreaseStock()", shape=box, style=filled, fillcolor="#cfe2ff"];
+    loop [label="遍历 CartDTO\n查询商品 -> 校验库存 -> 扣减保存", shape=box, style=filled, fillcolor="#fff3cd"];
+    db [label="MySQL product_info\nproduct_stock 更新", shape=cylinder, style=filled, fillcolor="#d4edda"];
+    bizErr [label="商品不存在 / 库存不足\nProductException\n(未全局处理，product 返回 500)", shape=box, style=filled, fillcolor="#f8d7da"];
+    netErr [label="无实例 / 调用失败\nFeignException\n(未捕获，返回 500)", shape=box, style=filled, fillcolor="#f8d7da"];
+    ok [label="调用成功 (void)", shape=box, style=filled, fillcolor="#d4edda"];
+    ret [label="返回字符串 \"ok\"", shape=box, style=filled, fillcolor="#d4edda"];
+    end [label="HTTP 200 响应 ok", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+
+    start -> ctrl;
+    ctrl -> feign;
+    feign -> proxy;
+    proxy -> prod [label="HTTP 请求"];
+    prod -> loop;
+    loop -> db [label="保存库存"];
+    loop -> bizErr [label="校验失败", style=dotted, color="#999999"];
+    prod -> netErr [label="调用异常", style=dotted, color="#999999"];
+    bizErr -> end [style=dotted, color="#999999", label="异常响应"];
+    netErr -> end [style=dotted, color="#999999", label="异常响应"];
+    loop -> ok [label="成功"];
+    ok -> ret;
+    ret -> end;
+}

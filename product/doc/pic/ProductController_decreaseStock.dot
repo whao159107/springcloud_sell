@@ -1,0 +1,35 @@
+digraph ProductController_decreaseStock {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP POST /product/decreaseStock\n@RequestBody List<CartDTO>", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    ctrl [label="ProductController.decreaseStock()", shape=box, style=filled, fillcolor="#e2e3e5"];
+    svc [label="productService.decreaseStock(cartDTOList)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    loop [label="遍历 cartDTOList", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    find [label="productInfoRepository.findById(productId)\nOptional<ProductInfo>", shape=box, style=filled, fillcolor="#d1ecf1"];
+    exist [label="isPresent()?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    notExist [label="throw new ProductException\nResultEnum.PRODUCT_NOT_EXIST\n(商品不存在)", shape=box, style=filled, fillcolor="#f8d7da"];
+    calc [label="result = productStock - productQuantity", shape=box, style=filled, fillcolor="#e2e3e5"];
+    enough [label="result < 0 ?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    stockErr [label="throw new ProductException\nResultEnum.PRODUCT_STOCK_ERROR\n(库存有误)", shape=box, style=filled, fillcolor="#f8d7da"];
+    save [label="setProductStock(result)\nproductInfoRepository.save(productInfo)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    end [label="HTTP 200 void 响应", shape=ellipse, style=filled, fillcolor="#d4edda"];
+
+    start -> ctrl;
+    ctrl -> svc;
+    svc -> loop;
+    loop -> find [label="还有元素"];
+    find -> exist;
+    exist -> notExist [label="否"];
+    exist -> calc [label="是"];
+    calc -> enough;
+    enough -> stockErr [label="是"];
+    enough -> save [label="否"];
+    save -> loop [label="继续下一个"];
+    loop -> end [label="遍历结束"];
+    notExist -> end [style=dotted, color="#999999", label="异常 500"];
+    stockErr -> end [style=dotted, color="#999999", label="异常 500"];
+}

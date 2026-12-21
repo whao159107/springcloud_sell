@@ -71,3 +71,4 @@ mvn clean package
 - [order 下单流程说明](docs/order-create-flow.md)
 - [ClientController.getProductMsg 函数分析](doc/ClientController_getProductMsg分析.md)
 - [ClientController.getProductList 函数分析](doc/ClientController_getProductList分析.md)
+- [ClientController.productDecreaseStock 函数分析](doc/ClientController_productDecreaseStock分析.md)
