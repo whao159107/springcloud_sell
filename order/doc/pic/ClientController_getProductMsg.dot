@@ -1,0 +1,27 @@
+digraph ClientController_getProductMsg {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP GET /getProductMsg", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    ctrl [label="ClientController.getProductMsg()", shape=box, style=filled, fillcolor="#e2e3e5"];
+    newRt [label="new RestTemplate()\n每次请求新建实例", shape=box, style=filled, fillcolor="#e2e3e5"];
+    call [label="restTemplate.getForObject(\n\"http://localhost:8080/msg\", String.class)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    prod [label="product 服务\nServerController.msg()", shape=box, style=filled, fillcolor="#cfe2ff"];
+    ok [label="收到响应字符串", shape=box, style=filled, fillcolor="#d4edda"];
+    err [label="连接失败 / 超时\n抛出 RestClientException\n(无捕获，返回 500)", shape=box, style=filled, fillcolor="#f8d7da"];
+    log [label="log.info(\"response={}\", response)", shape=box, style=filled, fillcolor="#e2e3e5"];
+    end [label="返回纯文本响应", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+
+    start -> ctrl;
+    ctrl -> newRt;
+    newRt -> call;
+    call -> prod [label="HTTP 请求"];
+    prod -> ok [label="200"];
+    prod -> err [label="异常", style=dotted, color="#999999"];
+    err -> end [style=dotted, color="#999999", label="异常响应"];
+    ok -> log;
+    log -> end;
+}

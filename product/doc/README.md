@@ -8,6 +8,7 @@
 |---|---|
 | [商品服务分层调用分析](商品服务分层分析.md) | 按 `controller → service 接口 → service.impl → repository → JPA 实体` 梳理完整调用链、数据流与分层职责 |
 | [ProductController.list 函数分析](ProductController_list分析.md) | `GET /product/list` 的逐函数深入分析、流程图、已知问题与改进建议 |
+| [ServerController.msg 函数分析](ServerController_msg分析.md) | `GET /msg` 探测接口的流程、跨服务调用说明与端口风险 |
 | [商品服务层说明](../docs/guide/product-service-layer.md) | `ProductService`、`ProductStatusEnum` 与测试的使用说明 |
 | [类目服务层说明](../docs/guide/category-service.md) | `CategoryService` 的实现说明 |
 | [商品列表接口说明](../docs/guide/product-controller-list.md) | `/product/list` 的实现过程与 `data: []` 排查记录 |
@@ -27,13 +28,17 @@ product/doc
 ├── README.md                       # 本页：文档索引与阅读说明
 ├── 商品服务分层分析.md              # 分层调用链总览
 ├── ProductController_list分析.md    # 入口函数深入分析
+├── ServerController_msg分析.md      # /msg 探测接口分析
 └── pic
     ├── ProductController_list.dot   # 主流程图源文件
     ├── ProductController_list.png
     ├── ProductController_list.svg
     ├── ProductService_layered.dot   # 分层架构图源文件
     ├── ProductService_layered.png
-    └── ProductService_layered.svg
+    ├── ProductService_layered.svg
+    ├── ServerController_msg.dot      # /msg 流程图源文件
+    ├── ServerController_msg.png
+    └── ServerController_msg.svg
 ```
 
 ## 分层结构

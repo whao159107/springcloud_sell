@@ -1,0 +1,18 @@
+digraph ServerController_msg {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP GET /msg", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    map [label="Spring MVC 路由匹配\nServerController.msg()", shape=box, style=filled, fillcolor="#e2e3e5"];
+    ret [label="返回固定字符串\n\"this is product' msg\"", shape=box, style=filled, fillcolor="#d1ecf1"];
+    conv [label="StringHttpMessageConverter\n按 text/plain 写出响应体", shape=box, style=filled, fillcolor="#e2e3e5"];
+    end [label="HTTP 200 纯文本响应", shape=ellipse, style=filled, fillcolor="#d4edda"];
+
+    start -> map;
+    map -> ret;
+    ret -> conv;
+    conv -> end;
+}
