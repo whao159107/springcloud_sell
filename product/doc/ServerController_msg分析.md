@@ -35,7 +35,7 @@ curl http://localhost:8080/msg
   - 需启动 `product` 服务，当前 `product/src/main/resources/application.yml` 中 `server.port: 8080`；
   - 返回的是纯文本而非 JSON，不经过 `ResultVOUtil` 封装；
   - 该接口为跨服务调用测试用，未鉴权；
-  - 调用方 `ClientController` 已改为注入 `@LoadBalanced RestTemplate`，直接请求 `http://PRODUCT/msg`（由 Spring Cloud LoadBalancer 解析实例地址），不再依赖固定端口；直接访问本接口时仍以 `application.yml` 的 `8080` 为准（与其他文档中“product 默认 8081”的描述不一致，见第 5 节）。
+  - 调用方 `ClientController` 已改为通过 OpenFeign 客户端 `ProductClient`（`@FeignClient(name = "product")` + `@GetMapping("/msg")`）调用本接口，由 Spring Cloud LoadBalancer 解析实例地址，不再依赖固定端口；直接访问本接口时仍以 `application.yml` 的 `8080` 为准（与其他文档中“product 默认 8081”的描述不一致，见第 5 节）。
 
 ## 2. 主流程图
 
@@ -85,7 +85,7 @@ public String msg() {
 | 要点 | 说明 |
 |---|---|
 | 最小探测接口 | 不依赖数据库与其他服务，适合验证 product 服务是否可达 |
-| 与 ClientController 配对 | `order` 模块 `ClientController.getProductMsg()` 通过 `@LoadBalanced RestTemplate` 以应用名 `PRODUCT` 请求 `http://PRODUCT/msg`，由负载均衡拦截器选中实例后调用本接口，完成 Eureka 服务发现 + 跨服务调用演示 |
+| 与 ClientController 配对 | `order` 模块 `ClientController.getProductMsg()` 通过 OpenFeign 客户端 `ProductClient.productMsg()` 按服务名 `product` 调用本接口，由 LoadBalancer 选中实例后发起请求，完成 Eureka 服务发现 + 声明式跨服务调用演示 |
 | 不走统一响应封装 | 返回裸 `String`，与 `/product/list` 的 `ResultVO` 不同，仅用于测试 |
 | 路径不带模块前缀 | 路径为 `/msg` 而非 `/product/msg`，因类上未加 `@RequestMapping` |
 
@@ -102,5 +102,5 @@ public String msg() {
 1. 统一端口配置：明确 `product` 与 `client` 的端口规划，并同步修正上述文档中的 `8081` 描述（调用方已按 Eureka 实例地址访问，不再受该端口改动影响，但直接联调仍依赖配置一致）。
 2. 若需保留探测接口，改为 `GET /product/msg` 并统一返回 `ResultVO`，与 `/product/list` 风格一致。
 3. 引入 `spring-boot-starter-actuator`，用 `/actuator/health` 替代业务探活接口，避免业务代码承担探活职责。
-4. 调用方已使用 `@LoadBalanced RestTemplate` 直接请求 `http://PRODUCT/msg`；后续可提取服务名常量、配置连接/读取超时并补充异常降级处理。
+4. 调用方已使用 OpenFeign `ProductClient` 声明式调用；后续可配置 Feign 连接/读取超时、接入降级（CircuitBreaker）并统一响应封装。
 5. 返回文案统一为无歧义常量（如 `this is product msg`），或在文档中明确规定当前文案。
