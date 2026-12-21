@@ -4,13 +4,17 @@ digraph ClientController_layered {
     edge [fontname="Microsoft YaHei", fontsize=10, color="#495057", arrowsize=0.8];
 
     client [label="HTTP 客户端\nGET /getProductMsg", shape=ellipse, fillcolor="#e8f0fe", color="#4a6fa5"];
-    ctrl [label="order: ClientController\n@RestController\n@Slf4j", fillcolor="#cfe2ff", color="#4a6fa5"];
-    rt [label="RestTemplate\n硬编码 http://localhost:8080/msg", fillcolor="#d1ecf1", color="#2c7a7b"];
+    ctrl [label="order: ClientController\n@RestController\n@Slf4j\n注入 LoadBalancerClient", fillcolor="#cfe2ff", color="#4a6fa5"];
+    lb [label="LoadBalancerClient\nchoose(\"PRODUCT\")\nSpring Cloud LoadBalancer", fillcolor="#d1ecf1", color="#2c7a7b"];
+    eureka [label="Eureka\n服务实例列表\n(host:port)", fillcolor="#fff3cd", color="#b58105"];
+    rt [label="RestTemplate\nnew RestTemplate()\nGET http://host:port/msg", fillcolor="#d1ecf1", color="#2c7a7b"];
     sctrl [label="product: ServerController\n@RestController\nGET /msg", fillcolor="#cfe2ff", color="#4a6fa5"];
     resp [label="String\n\"this is product' msg\"", fillcolor="#d4edda", color="#2f7d32"];
 
     client -> ctrl;
-    ctrl -> rt;
-    rt -> sctrl [label="HTTP（不经 Eureka）"];
+    ctrl -> lb [label="选取实例"];
+    eureka -> lb [label="提供实例", style=dashed];
+    lb -> rt [label="serviceInstance.getHost()/getPort()"];
+    rt -> sctrl [label="HTTP 请求(动态地址)"];
     sctrl -> resp;
 }

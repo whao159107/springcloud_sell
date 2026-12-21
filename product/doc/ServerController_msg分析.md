@@ -35,7 +35,7 @@ curl http://localhost:8080/msg
   - 需启动 `product` 服务，当前 `product/src/main/resources/application.yml` 中 `server.port: 8080`；
   - 返回的是纯文本而非 JSON，不经过 `ResultVOUtil` 封装；
   - 该接口为跨服务调用测试用，未鉴权；
-  - 调用方 `ClientController` 硬编码了 `http://localhost:8080/msg`，与当前端口一致，但与其他文档中“product 默认 8081”的描述不一致（见第 5 节）。
+  - 调用方 `ClientController` 已改为通过 `LoadBalancerClient.choose("PRODUCT")` 获取 product 实例的 host/port 后访问 `/msg`，不再依赖固定端口；直接访问本接口时仍以 `application.yml` 的 `8080` 为准（与其他文档中“product 默认 8081”的描述不一致，见第 5 节）。
 
 ## 2. 主流程图
 
@@ -85,7 +85,7 @@ public String msg() {
 | 要点 | 说明 |
 |---|---|
 | 最小探测接口 | 不依赖数据库与其他服务，适合验证 product 服务是否可达 |
-| 与 ClientController 配对 | `order` 模块 `ClientController.getProductMsg()` 通过 `RestTemplate` 请求本接口，完成跨服务调用演示 |
+| 与 ClientController 配对 | `order` 模块 `ClientController.getProductMsg()` 通过 `LoadBalancerClient` 按应用名 `PRODUCT` 选中实例，再用 `RestTemplate` 请求本接口，完成 Eureka 服务发现 + 跨服务调用演示 |
 | 不走统一响应封装 | 返回裸 `String`，与 `/product/list` 的 `ResultVO` 不同，仅用于测试 |
 | 路径不带模块前缀 | 路径为 `/msg` 而非 `/product/msg`，因类上未加 `@RequestMapping` |
 
@@ -99,8 +99,8 @@ public String msg() {
 
 ## 6. 建议改进方向
 
-1. 统一端口配置：明确 `product` 与 `client` 的端口规划，并同步修正上述文档中的 `8081` 描述，或恢复 `server.port: 8081` 并同步修改 `ClientController` 中的 URL。
+1. 统一端口配置：明确 `product` 与 `client` 的端口规划，并同步修正上述文档中的 `8081` 描述（调用方已按 Eureka 实例地址访问，不再受该端口改动影响，但直接联调仍依赖配置一致）。
 2. 若需保留探测接口，改为 `GET /product/msg` 并统一返回 `ResultVO`，与 `/product/list` 风格一致。
 3. 引入 `spring-boot-starter-actuator`，用 `/actuator/health` 替代业务探活接口，避免业务代码承担探活职责。
-4. 调用方改造为通过 Eureka 服务名访问（`http://product/msg` + `@LoadBalanced RestTemplate`），消除硬编码 `localhost:8080`。
+4. 调用方目前通过 `LoadBalancerClient` 按应用名取实例地址，可进一步改为 `@LoadBalanced RestTemplate` 直接请求 `http://product/msg`，简化手工拼接 URL。
 5. 返回文案统一为无歧义常量（如 `this is product msg`），或在文档中明确规定当前文案。

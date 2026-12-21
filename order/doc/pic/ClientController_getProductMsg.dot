@@ -7,8 +7,12 @@ digraph ClientController_getProductMsg {
 
     start [label="HTTP GET /getProductMsg", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
     ctrl [label="ClientController.getProductMsg()", shape=box, style=filled, fillcolor="#e2e3e5"];
+    choose [label="loadBalancerClient.choose(\"PRODUCT\")\n通过应用名从 Eureka 选取实例", shape=box, style=filled, fillcolor="#d1ecf1"];
+    nullChk [label="serviceInstance\n为空?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    npe [label="后续 getHost()/getPort()\n抛 NullPointerException\n(未判空，返回 500)", shape=box, style=filled, fillcolor="#f8d7da"];
+    build [label="String.format(\"http://%s:%s\", host, port) + \"/msg\"\n拼出实例地址", shape=box, style=filled, fillcolor="#d1ecf1"];
     newRt [label="new RestTemplate()\n每次请求新建实例", shape=box, style=filled, fillcolor="#e2e3e5"];
-    call [label="restTemplate.getForObject(\n\"http://localhost:8080/msg\", String.class)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    call [label="restTemplate.getForObject(url, String.class)", shape=box, style=filled, fillcolor="#d1ecf1"];
     prod [label="product 服务\nServerController.msg()", shape=box, style=filled, fillcolor="#cfe2ff"];
     ok [label="收到响应字符串", shape=box, style=filled, fillcolor="#d4edda"];
     err [label="连接失败 / 超时\n抛出 RestClientException\n(无捕获，返回 500)", shape=box, style=filled, fillcolor="#f8d7da"];
@@ -16,7 +20,12 @@ digraph ClientController_getProductMsg {
     end [label="返回纯文本响应", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
 
     start -> ctrl;
-    ctrl -> newRt;
+    ctrl -> choose;
+    choose -> nullChk;
+    nullChk -> npe [label="是", style=dotted, color="#999999"];
+    npe -> end [style=dotted, color="#999999", label="异常响应"];
+    nullChk -> build [label="否"];
+    build -> newRt;
     newRt -> call;
     call -> prod [label="HTTP 请求"];
     prod -> ok [label="200"];
