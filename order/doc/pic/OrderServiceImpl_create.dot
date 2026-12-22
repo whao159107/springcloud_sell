@@ -1,0 +1,42 @@
+digraph OrderServiceImpl_create {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP POST /order/create\n@Valid OrderForm 校验", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    ctrl [label="OrderController.create()\nForm -> OrderDTO, 判空", shape=box, style=filled, fillcolor="#e2e3e5"];
+    oid [label="orderId = KeyUtil.genUniqueKey()", shape=box, style=filled, fillcolor="#e2e3e5"];
+    ids [label="提取 orderDetailList 的 productId\nStream -> List<String>", shape=box, style=filled, fillcolor="#e2e3e5"];
+    list [label="productClient.listForOrder(productIdList)\nFeign POST /product/listForOrder", shape=box, style=filled, fillcolor="#d1ecf1"];
+    loops [label="遍历 OrderDetail\n内层遍历 ProductInfo", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    match [label="productInfo.productId\n== orderDetail.productId ?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    calc [label="orderAmount += productPrice * quantity\nBeanUtils.copyProperties(productInfo, orderDetail)\nsetOrderId / setDetailId(KeyUtil)\norderDetailRepository.save(orderDetail)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    cart [label="Stream 生成 List<CartDTO>\n(productId, productQuantity)", shape=box, style=filled, fillcolor="#e2e3e5"];
+    dec [label="productClient.decreaseStock(cartDTOList)\nFeign POST /product/decreaseStock", shape=box, style=filled, fillcolor="#d1ecf1"];
+    master [label="构造 OrderMaster\norderDTO.setOrderId(orderId)\ncopyProperties + setOrderAmount(orderAmount)\n状态 NEW / WAIT + 时间", shape=box, style=filled, fillcolor="#e2e3e5"];
+    save [label="orderMasterRepository.save(orderMaster)", shape=box, style=filled, fillcolor="#d1ecf1"];
+    ok [label="返回 orderDTO\nOrderController 封装 orderId -> ResultVO", shape=box, style=filled, fillcolor="#d4edda"];
+    err [label="商品服务异常 / 校验失败\nProductException / FeignException\n(create 无事务，返回 500)", shape=box, style=filled, fillcolor="#f8d7da"];
+    end [label="HTTP 200 响应\n{code:0, msg:\"成功\", data:{orderId}}", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+
+    start -> ctrl;
+    ctrl -> oid;
+    oid -> ids;
+    ids -> list;
+    list -> loops;
+    loops -> match [label="有未处理明细"];
+    match -> calc [label="是"];
+    calc -> loops [label="继续遍历"];
+    match -> loops [label="否", style=dotted, color="#999999"];
+    loops -> cart [label="遍历结束"];
+    cart -> dec;
+    dec -> master;
+    master -> save;
+    save -> ok;
+    ok -> end;
+    list -> err [label="调用失败", style=dotted, color="#999999"];
+    dec -> err [label="调用失败/库存不足", style=dotted, color="#999999"];
+    err -> end [style=dotted, color="#999999", label="异常响应 500"];
+}

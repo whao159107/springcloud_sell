@@ -78,6 +78,7 @@ public class ProductController {
 
     /**
      * 获取商品列表(给订单服务用的)
+     *
      * @param productIdList
      * @return
      */

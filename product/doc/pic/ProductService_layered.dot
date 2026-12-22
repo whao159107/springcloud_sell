@@ -3,37 +3,43 @@ digraph ProductService_layered {
     node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=11, margin="0.18,0.10", color="#6c757d", penwidth=1.0];
     edge [fontname="Microsoft YaHei", fontsize=10, color="#495057", arrowsize=0.8];
 
-    client [label="HTTP 客户端\nGET /product/list", shape=ellipse, fillcolor="#e8f0fe", color="#4a6fa5"];
-    controller [label="ProductController\n@RestController\nGET /product/list", fillcolor="#cfe2ff", color="#4a6fa5"];
+    client [label="调用方\nHTTP / order Feign ProductClient", shape=ellipse, fillcolor="#e8f0fe", color="#4a6fa5"];
+    controller [label="ProductController\n@RestController\nGET /product/list\nPOST /product/listForOrder\nPOST /product/decreaseStock", fillcolor="#cfe2ff", color="#4a6fa5"];
+    scontroller [label="ServerController\n@RestController\nGET /msg", fillcolor="#cfe2ff", color="#4a6fa5"];
 
-    pservice [label="ProductService\n（接口）", fillcolor="#d1ecf1", color="#2c7a7b"];
-    pimpl [label="ProductServiceImpl\n@Service", fillcolor="#d1ecf1", color="#2c7a7b"];
-    prepo [label="ProductInfoRepository\nJpaRepository", fillcolor="#fff3cd", color="#b58105"];
-    pentity [label="ProductInfo\n@Entity", fillcolor="#d4edda", color="#2f7d32"];
+    pservice [label="ProductService（接口）\nfindUpAll / findList / decreaseStock", fillcolor="#d1ecf1", color="#2c7a7b"];
+    pimpl [label="ProductServiceImpl\n@Service\n查询在架 / 批量查 / 扣库存", fillcolor="#d1ecf1", color="#2c7a7b"];
+    prepo [label="ProductInfoRepository\nJpaRepository\nfindByProductStatus / findByProductIdIn\nfindById / save", fillcolor="#fff3cd", color="#b58105"];
+    pentity [label="ProductInfo\n@Entity -> product_info", fillcolor="#d4edda", color="#2f7d32"];
 
-    cservice [label="CategoryService\n（接口）", fillcolor="#d1ecf1", color="#2c7a7b"];
+    cservice [label="CategoryService（接口）\nfindByCategoryTypeIn", fillcolor="#d1ecf1", color="#2c7a7b"];
     cimpl [label="CategoryServiceImpl\n@Service", fillcolor="#d1ecf1", color="#2c7a7b"];
     crepo [label="ProductCategoryRepository\nJpaRepository", fillcolor="#fff3cd", color="#b58105"];
-    centity [label="ProductCategory\n@Entity", fillcolor="#d4edda", color="#2f7d32"];
+    centity [label="ProductCategory\n@Entity -> product_category", fillcolor="#d4edda", color="#2f7d32"];
 
     db [label="MySQL\nSpringCloud_Sell", shape=cylinder, fillcolor="#f8d7da", color="#a94442"];
 
-    vo [label="VO\nResultVO / ProductVO / ProductInfoVO", fillcolor="#e2e3e5", color="#6c757d"];
+    vo [label="VO / ResultVOUtil\nResultVO / ProductVO / ProductInfoVO", fillcolor="#e2e3e5", color="#6c757d"];
+    dto [label="CartDTO\n(productId, productQuantity)", fillcolor="#e2e3e5", color="#6c757d"];
     status [label="ProductStatusEnum\nUP(0) / DOWN(1)", fillcolor="#e2e3e5", color="#6c757d"];
+    exc [label="ResultEnum / ProductException\nPRODUCT_NOT_EXIST\nPRODUCT_STOCK_ERROR", fillcolor="#f8d7da", color="#a94442"];
 
-    client -> controller [label="HTTP 请求"];
-    controller -> pservice [label="查询在架商品"];
+    client -> controller [label="与订单相关接口"];
+    client -> scontroller [label="GET /msg"];
+    controller -> pservice [label="findUpAll / findList / decreaseStock"];
+    controller -> cservice [label="list( ) 查询类目"];
+    controller -> dto [style=dashed, label="listForOrder / decreaseStock 请求体"];
     pservice -> pimpl [label="实现"];
     pimpl -> prepo [label="调用"];
     prepo -> pentity [label="映射"];
     pentity -> db [label="product_info"];
+    pimpl -> status [style=dashed, label="状态条件"];
+    pimpl -> exc [style=dotted, label="校验失败抛出"];
 
-    controller -> cservice [label="查询类目"];
     cservice -> cimpl [label="实现"];
     cimpl -> crepo [label="调用"];
     crepo -> centity [label="映射"];
     centity -> db [label="product_category"];
 
     controller -> vo [style=dashed, label="组装响应", color="#6c757d"];
-    pimpl -> status [style=dashed, label="状态条件", color="#6c757d"];
 }

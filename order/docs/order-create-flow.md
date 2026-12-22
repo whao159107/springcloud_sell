@@ -8,7 +8,7 @@
 
 | 文件 | 类型 | 说明 |
 |---|---|---|
-| `src/main/java/com/imooc/order/dto/CartDTO.java` | 新增 | 购物车项 DTO（`productId`、`productQuantity`），供后续扣库存使用 |
+| `src/main/java/com/imooc/order/dto/CartDTO.java` | 新增 | 购物车项 DTO（`productId`、`productQuantity`），用于调用商品服务扣库存 |
 | `src/main/java/com/imooc/order/dto/OrderDTO.java` | 新增 | 订单业务 DTO（买家信息、金额、状态 + `List<OrderDetail>`） |
 | `src/main/java/com/imooc/order/service/OrderService.java` | 新增 | 订单服务接口，定义 `create(OrderDTO)` |
 | `src/main/java/com/imooc/order/service/impl/OrderServiceImpl.java` | 新增 | 订单服务实现，订单主表入库 |
@@ -103,19 +103,48 @@ public class OrderServiceImpl implements OrderService {
     @Autowired
     private OrderMasterRepository orderMasterRepository;
 
+    @Autowired
+    private ProductClient productClient;
+
     @Override
     public OrderDTO create(OrderDTO orderDTO) {
-        //TODO 查询商品信息(调用商品服务)
-        //TODO 计算总价
-        //TODO 扣库存(调用商品服务)
+        String orderId = KeyUtil.genUniqueKey();
+
+        //查询商品信息(调用商品服务)
+        List<String> productIdList = orderDTO.getOrderDetailList().stream()
+                .map(OrderDetail::getProductId)
+                .collect(Collectors.toList());
+        List<ProductInfo> productInfoList = productClient.listForOrder(productIdList);
+
+        //计算总价
+        BigDecimal orderAmount = new BigDecimal(BigInteger.ZERO);
+        for (OrderDetail orderDetail : orderDTO.getOrderDetailList()) {
+            for (ProductInfo productInfo : productInfoList) {
+                if (productInfo.getProductId().equals(orderDetail.getProductId())) {
+                    orderAmount = productInfo.getProductPrice()
+                            .multiply(new BigDecimal(orderDetail.getProductQuantity()))
+                            .add(orderAmount);
+                    BeanUtils.copyProperties(productInfo, orderDetail);
+                    orderDetail.setOrderId(orderId);
+                    orderDetail.setDetailId(KeyUtil.genUniqueKey());
+                    orderDetailRepository.save(orderDetail);
+                }
+            }
+        }
+
+        //扣库存(调用商品服务)
+        List<CartDTO> cartDTOList = orderDTO.getOrderDetailList().stream()
+                .map(e -> new CartDTO(e.getProductId(), e.getProductQuantity()))
+                .collect(Collectors.toList());
+        productClient.decreaseStock(cartDTOList);
 
         //订单入库
         OrderMaster orderMaster = new OrderMaster();
+        orderDTO.setOrderId(orderId);
         BeanUtils.copyProperties(orderDTO, orderMaster);
-        orderMaster.setOrderAmount(new BigDecimal(5));
+        orderMaster.setOrderAmount(orderAmount);
         orderMaster.setOrderStatus(OrderStatusEnum.NEW.getCode());
         orderMaster.setPayStatus(PayStatusEnum.WAIT.getCode());
-        orderMaster.setOrderId(KeyUtil.genUniqueKey());
         orderMaster.setCreateTime(new Date());
         orderMaster.setUpdateTime(new Date());
 
@@ -127,10 +156,11 @@ public class OrderServiceImpl implements OrderService {
 
 说明：
 
-- 查询商品、计算总价、扣库存仍为 TODO，订单金额暂写死为 `5`；
-- 额外设置了 `createTime`/`updateTime`（教程原代码未设置；`order_master` 表两列非空，Hibernate 插入 `null` 会覆盖数据库默认值而报错）；
-- 当前 `orderDetailRepository` 已注入但未使用，订单明细尚未入库；
-- 返回的 `orderDTO` 未回填 `orderId`，控制器取到的 `orderId` 为 `null`。
+- 已通过 Feign 调 product 服务查询商品、计算总价、扣库存；
+- 订单明细逐条设置 `orderId`、`detailId` 后保存到 `order_detail`；
+- 订单主表金额为计算得到的总价，返回的 `orderDTO` 已回填 `orderId`；
+- 方法未加 `@Transactional`，异常时已保存的明细不会回滚；
+- 完整分析见 `../doc/OrderServiceImpl_create分析.md`。
 
 ## 5. KeyUtil 主键工具
 
@@ -241,9 +271,7 @@ public class OrderException extends RuntimeException {
 
 ## 9. 后续待办与注意点
 
-- 补充 `OrderServiceImpl.create()` 中商品查询、总价计算、扣库存（调用 `product` 服务）；
-- 保存 `OrderDetail` 明细并生成 `detailId`；
-- 将生成的 `orderId` 回填到返回的 `OrderDTO`，使接口返回真实订单号；
-- 增加全局异常处理器将 `OrderException` 转为统一 `ResultVO`；
-- 为 `create()` 增加 `@Transactional`；
-- 详细分层分析与风险清单见 `../doc/OrderController_create分析.md`。
+- `OrderServiceImpl.create()` 已打通商品查询、总价计算、扣库存、明细与主表入库；
+- 后续建议：增加全局异常处理器将 `OrderException` / `FeignException` 转为统一 `ResultVO`；
+- 为 `create()` 增加 `@Transactional`，并调整明细保存与扣库存顺序；
+- 详细分层分析与风险清单见 `../doc/OrderController_create分析.md` 与 `../doc/OrderServiceImpl_create分析.md`。

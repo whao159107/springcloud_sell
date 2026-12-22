@@ -23,7 +23,7 @@
 | 现有方案：Feign 传 `List<CartDTO>` 扣库存 | 构造 `new CartDTO("164103465734242707", 2)`，Feign 以 POST + JSON 数组调用 product | 与商品查询接口一致的声明式调用；演示带业务 DTO 请求体的远程调用 | 参数写死；无返回值校验；失败无降级；仅联调验证用途 |
 | 本地直接改数据库 | order 服务直接读写 `product_info` 表 | 无需远程调用 | 破坏服务边界与数据库归属，微服务架构下不可取 |
 | 使用 RestTemplate 手动序列化 | 拼接 JSON 调用 `/product/decreaseStock` | 不依赖 Feign | 代码冗余，服务发现与序列化需自行处理 |
-| 下单流程内统一编排 | `OrderServiceImpl` 下单时调用商品服务查商品、扣库存、落库 | 完整业务流程 | 当前 `OrderServiceImpl` 仍为 TODO，本接口仅用于验证扣库存 Feign 调用 |
+| 下单流程内统一编排 | `OrderServiceImpl` 下单时调用商品服务查商品、扣库存、落库 | 完整业务流程，已打通（详见 [OrderServiceImpl.create 分析](OrderServiceImpl_create分析.md)） | 本接口仅用于单独验证扣库存 Feign 调用 |
 
 - 调用链：`ClientController.productDecreaseStock(#40-44)` → `ProductClient.decreaseStock(#25-26)` → Feign 代理与 LoadBalancer → `POST /product/decreaseStock` → `ProductController.decreaseStock(#89-92)` → `ProductService.decreaseStock(#29)` → `ProductServiceImpl.decreaseStock(#36-55)` → `ProductInfoRepository.findById()` / `save()`
 - 命令示例：
@@ -153,7 +153,7 @@ product 模块 `com.imooc.product.controller.ProductController#decreaseStock` �
 - **远程路径易错**：需写 `/product/decreaseStock`，与视频代码中的 `/decreaseStock` 不同；若路径填写错误会 404。
 - **无并发/幂等控制**：与 product 侧问题叠加，并发或重复请求可能超卖或误扣。
 - **DTO 契约漂移风险**：`CartDTO` 在 order 与 product 各自维护一份，字段修改需双端同步；缺字段或重命名会导致扣减数量为 `null` 并触发服务端 NPE。
-- **与正式下单流程脱节**：当前仅在 `ClientController` 中手动验证，`OrderServiceImpl` 仍未调用商品查询与扣库存服务。
+- **仅用于单独验证**：正式下单流程已在 `OrderServiceImpl.create()` 中调用 `ProductClient.decreaseStock()`，本接口保留为手工联调入口。
 
 ## 6. 建议改进方向
 
@@ -162,5 +162,5 @@ product 模块 `com.imooc.product.controller.ProductController#decreaseStock` �
 3. 增加日志记录请求明细与结果，便于排查。
 4. 捕获 `FeignException` 或增加全局异常处理，将 product 返回的业务错误转换为统一响应；必要时配置降级。
 5. 在 product 侧增加事务、参数校验与原子扣减后，order 侧配合做幂等控制（如订单号/请求号去重）。
-6. 将查询商品、计算总价、扣库存整合进 `OrderServiceImpl.create()`，真正打通下单流程。
+6. 正式下单流程已在 `OrderServiceImpl.create()` 中整合查询商品、计算总价与扣库存，可清理或保留本联调接口。
 7. 抽取公共 API/DTO 模块或统一字段约定，降低 `CartDTO` 双端漂移风险。

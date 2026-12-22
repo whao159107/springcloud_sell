@@ -1,0 +1,40 @@
+digraph OrderServiceImpl_create_layered {
+    graph [rankdir=TB, nodesep=0.45, ranksep=0.55, fontname="Microsoft YaHei", bgcolor="white"];
+    node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=11, margin="0.18,0.10", color="#6c757d", penwidth=1.0];
+    edge [fontname="Microsoft YaHei", fontsize=10, color="#495057", arrowsize=0.8];
+
+    http [label="HTTP 客户端\nPOST /order/create", shape=ellipse, fillcolor="#e8f0fe", color="#4a6fa5"];
+    ctrl [label="OrderController\n@RestController\n/order/create", fillcolor="#cfe2ff", color="#4a6fa5"];
+    svc [label="OrderService（接口）\ncreate(OrderDTO)", fillcolor="#d1ecf1", color="#2c7a7b"];
+    impl [label="OrderServiceImpl\n@Service\n查商品/算总价/扣库存/落库", fillcolor="#d1ecf1", color="#2c7a7b"];
+
+    pclient [label="ProductClient\n@FeignClient(name=\"product\")", fillcolor="#d1ecf1", color="#2c7a7b"];
+    pctrl [label="product: ProductController\nPOST /product/listForOrder\nPOST /product/decreaseStock", fillcolor="#cfe2ff", color="#4a6fa5"];
+    psvc [label="ProductServiceImpl\nfindList / decreaseStock", fillcolor="#d1ecf1", color="#2c7a7b"];
+    pdb [label="MySQL product_info", shape=cylinder, fillcolor="#f8d7da", color="#a94442"];
+
+    mrepo [label="OrderMasterRepository\nsave", fillcolor="#fff3cd", color="#b58105"];
+    drepo [label="OrderDetailRepository\nsave", fillcolor="#fff3cd", color="#b58105"];
+    mdb [label="MySQL order_master", shape=cylinder, fillcolor="#f8d7da", color="#a94442"];
+    ddb [label="MySQL order_detail", shape=cylinder, fillcolor="#f8d7da", color="#a94442"];
+
+    form [label="OrderForm -> OrderDTO\nOrderForm2OrderDTOConverter", fillcolor="#e2e3e5", color="#6c757d"];
+    vo [label="ResultVO / ResultVOUtil", fillcolor="#e2e3e5", color="#6c757d"];
+    util [label="KeyUtil.genUniqueKey()\nCartDTO", fillcolor="#e2e3e5", color="#6c757d"];
+
+    http -> ctrl;
+    ctrl -> form [style=dashed, label="转换"];
+    ctrl -> svc;
+    svc -> impl;
+    impl -> util [style=dashed];
+    impl -> pclient [label="listForOrder"];
+    impl -> pclient [label="decreaseStock"];
+    pclient -> pctrl [label="Feign + LoadBalancer"];
+    pctrl -> psvc;
+    psvc -> pdb;
+    impl -> drepo [label="保存明细"];
+    drepo -> ddb;
+    impl -> mrepo [label="保存主表"];
+    mrepo -> mdb;
+    ctrl -> vo [label="封装响应"];
+}

@@ -20,9 +20,9 @@
 | 现有方案：Controller 直接接 `OrderForm` | 表单字段由 `@Valid` 绑定校验，`items` 为 JSON 字符串，由 Converter 用 Gson 转 `List<OrderDetail>` | 贴近前端表单提交格式，统一参数校验入口 | `items` 需手动解析 JSON，字段校验只覆盖外层字段，购物车明细无校验 |
 | `@RequestBody` 接 JSON DTO | 请求体直接反序列化为 `OrderDTO` | 结构天然对应，无需手写 JSON 转换 | 与前端约定不一致，需改造成嵌套 JSON 请求体，校验需逐层注解 |
 | Controller 直接调用 Repository | 控制器里 `new OrderMaster()` + `save()` | 代码最少 | 越过 Service 层，事务、业务规则无法复用，不符合分层规范 |
-| 服务层先调用商品服务扣库存再入库 | `OrderServiceImpl.create()` 依次远程查商品、算总价、扣库存、落库 | 完整下单流程 | 当前仍为 TODO，尚未实现远程调用 |
+| 服务层先调用商品服务扣库存再入库 | `OrderServiceImpl.create()` 依次远程查商品、算总价、扣库存、落库 | 完整下单流程，已实现（详见 [OrderServiceImpl.create 分析](OrderServiceImpl_create分析.md)） | 无本地事务与分布式事务补偿，失败时可能部分落库 |
 
-- 调用链：`OrderController.create()` → `OrderForm2OrderDTOConverter.convert()` → `OrderService.create()` → `OrderServiceImpl.create()` → `OrderMasterRepository.save()` → `OrderMaster`（`order_master`）；`OrderDetailRepository` 已注入但当前未调用，订单明细尚未入库。
+- 调用链：`OrderController.create()` → `OrderForm2OrderDTOConverter.convert()` → `OrderService.create()` → `OrderServiceImpl.create()` → `ProductClient.listForOrder()` / `ProductClient.decreaseStock()`（Feign 调用 product 服务）→ `OrderDetailRepository.save()` / `OrderMasterRepository.save()` → `order_detail`、`order_master`。
 - 命令示例：
 
 ```bash
@@ -34,7 +34,8 @@ curl -X POST http://localhost:8082/order/create \
   - 需先启动 Eureka 服务端（`8761`），`order` 服务监听 `8082`；
   - 本地 MySQL 已启动，`SpringCloud_Sell` 库存在且 `order_master`、`order_detail` 表已建好；
   - 只接受表单参数（`name`、`phone`、`address`、`openid`、`items` 均不能为空），`items` 必须为合法 JSON 数组且商品明细列表非空；
-  - 当前 `OrderServiceImpl.create()` 中「查询商品信息、计算总价、扣库存」仍为 TODO，订单总金额硬编码为 `5`；
+  - 需先启动 `product` 服务（`8080`）并注册到 Eureka，商品存在且库存充足，否则下单失败；
+  - `OrderServiceImpl.create()` 已实现查询商品、计算总价、扣库存与明细/主表入库，详见 [OrderServiceImpl.create 分析](OrderServiceImpl_create分析.md)；
   - 当前无全局异常处理器，`OrderException` 抛出后返回 Spring Boot 默认错误响应（HTTP 500），不是统一 `ResultVO`。
 
 ## 2. 主流程图
@@ -129,45 +130,28 @@ public interface OrderService {
 - **接口与实现分离**：控制器只依赖 `OrderService` 接口，实际实现由 `@Service` 标注的 `OrderServiceImpl` 提供，便于替换实现和编写单元测试。
 - **入参与返回**：入参为转换后的 `OrderDTO`（买家信息 + 订单明细列表），返回创建后的 `OrderDTO`。
 
-### 3.3 OrderServiceImpl.create（31-50）
+### 3.3 OrderServiceImpl.create（41-87，已实现完整下单流程）
 
-所属类 `com.imooc.order.service.impl.OrderServiceImpl`（22-51）：`@Service`，字段注入 `OrderDetailRepository`（25-26）与 `OrderMasterRepository`（28-29）。
+所属类 `com.imooc.order.service.impl.OrderServiceImpl`（29-88）：`@Service`，字段注入 `OrderDetailRepository`、`OrderMasterRepository` 与 Feign 客户端 `ProductClient`。
 
-```java
-@Override
-public OrderDTO create(OrderDTO orderDTO) {
+当前实现依次完成：
 
-    //TODO 查询商品信息(调用商品服务)
-    //TODO 计算总价
-    //TODO 扣库存(调用商品服务)
-
-    //订单入库
-    OrderMaster orderMaster = new OrderMaster();
-    BeanUtils.copyProperties(orderDTO, orderMaster);
-    orderMaster.setOrderAmount(new BigDecimal(5));
-    orderMaster.setOrderStatus(OrderStatusEnum.NEW.getCode());
-    orderMaster.setPayStatus(PayStatusEnum.WAIT.getCode());
-    orderMaster.setOrderId(KeyUtil.genUniqueKey());
-    orderMaster.setCreateTime(new Date());
-    orderMaster.setUpdateTime(new Date());
-
-    orderMasterRepository.save(orderMaster);
-    return orderDTO;
-}
-```
+1. 生成 `orderId = KeyUtil.genUniqueKey()`；
+2. 从 `orderDTO.getOrderDetailList()` 提取商品 ID，调用 `productClient.listForOrder(productIdList)` 查询商品；
+3. 双层循环匹配商品，按 `productPrice × productQuantity` 累加 `orderAmount`，`BeanUtils.copyProperties(productInfo, orderDetail)` 回填商品字段并设置 `orderId`、`detailId`，调用 `orderDetailRepository.save(orderDetail)` 保存明细；
+4. 将明细映射为 `List<CartDTO>`，调用 `productClient.decreaseStock(cartDTOList)` 扣减库存；
+5. 构造 `OrderMaster`，回填 `orderDTO.setOrderId(orderId)` 后拷贝属性，设置总金额、订单状态 `NEW`、支付状态 `WAIT` 与时间，调用 `orderMasterRepository.save(orderMaster)` 保存主表。
 
 **要点**：
 
-- **未完成步骤**：查询商品信息、计算总价、扣库存三处仍为 `TODO` 注释，尚未调用商品服务（`product` 服务）。
-- **实体转换**：`BeanUtils.copyProperties(orderDTO, orderMaster)` 将同名字段（`buyerName`、`buyerPhone`、`buyerAddress`、`buyerOpenid` 等）从 DTO 拷贝到实体；`orderDetailList` 在 `OrderMaster` 中不存在，忽略。
-- **硬编码金额**：`orderMaster.setOrderAmount(new BigDecimal(5))` 写死总价 `5`，未根据明细计算。
-- **状态初始化**：`OrderStatusEnum.NEW.getCode()` = `0`（新订单）、`PayStatusEnum.WAIT.getCode()` = `0`（等待支付）。
-- **订单号生成**：`KeyUtil.genUniqueKey()` 生成「毫秒时间戳 + 6 位随机数」作为 `orderId`。
-- **时间字段**：额外设置 `createTime`/`updateTime` 为当前时间（教程原代码未设置；`order_master` 表两列 `NOT NULL`，Hibernate 插入 `null` 会覆盖数据库 `DEFAULT CURRENT_TIMESTAMP` 导致失败）。
-- **主表入库**：`orderMasterRepository.save(orderMaster)` 执行 `insert`/`merge`。
-- **明细未入库**：`orderDetailRepository` 已注入但未使用，`OrderDetail` 列表没有保存到 `order_detail` 表。
-- **返回 DTO 未回填**：返回原始 `orderDTO`，`orderId` 未从 `orderMaster` 回填，调用方拿到的 `orderId` 为空。
-- **事务缺失**：方法上没有 `@Transactional`，后续主表 + 明细 + 远程扣库存需补充事务控制。
+- **订单号生成**：`String orderId = KeyUtil.genUniqueKey()` 在方法开头生成，明细、主表、返回 DTO 共用。
+- **远程调用**：先 `listForOrder` 查商品，再 `decreaseStock` 扣库存，均通过 Feign 按服务名 `product` 调用。
+- **金额计算**：使用 `BigDecimal` 从 0 累加，`orderAmount` 写入 `OrderMaster`，不再硬编码 `5`。
+- **明细落库**：每条匹配商品设置 `orderId`、`detailId` 后立即 `save`；明细保存在扣库存之前。
+- **返回回填**：`orderDTO.setOrderId(orderId)` 后再拷贝到主表并返回，Controller 可取到真实 `orderId`。
+- **无事务**：方法未加 `@Transactional`，中途失败不会回滚已保存的明细。
+
+完整分析、流程图与风险清单见 [OrderServiceImpl.create 分析](OrderServiceImpl_create分析.md)。
 
 ### 3.4 Repository 层
 
@@ -280,7 +264,7 @@ public class OrderDetail {
 | `ResultEnum` | `enums/ResultEnum.java:10-24` | 业务错误码：`PARAM_ERROR(1,"参数错误")`、`CART_EMPTY(2,"购物车为空")` |
 | `OrderStatusEnum` | `enums/OrderStatusEnum.java:10-23` | 订单状态：`NEW(0)`、`FINISHED(1)`、`CANCEL(2)` |
 | `PayStatusEnum` | `enums/PayStatusEnum.java:10-22` | 支付状态：`WAIT(0)`、`SUCCESS(1)` |
-| `CartDTO` | `dto/CartDTO.java:10-28` | 购物车项（`productId`、`productQuantity`），供后续调用商品服务扣库存使用，当前未引用 |
+| `CartDTO` | `dto/CartDTO.java:10-28` | 购物车项（`productId`、`productQuantity`），`OrderServiceImpl.create()` 中用于构造扣库存请求 |
 | `OrderDTO` | `dto/OrderDTO.java:14-41` | 订单业务传输对象：买家信息、金额、状态 + `orderDetailList` |
 | `OrderApplication.main()` | `OrderApplication.java:9-11` | Spring Boot 启动入口，加载 Eureka Client、JPA、Web |
 | 配置 `application.yml` | `resources/application.yml:1-14` | 应用名 `order`、MySQL 数据源（`SpringCloud_Sell`）、Eureka 地址、端口 `8082` |
@@ -329,14 +313,14 @@ public static OrderDTO convert(OrderForm orderForm) {
 | 订单号生成 | `KeyUtil.genUniqueKey()` 生成时间戳 + 随机数主键，`synchronized` 保证单 JVM 串行 |
 | 状态枚举化 | 订单状态、支付状态、业务错误码均使用枚举，避免硬编码数字 |
 | 构造器注入 vs 字段注入 | 当前为 `@Autowired` 字段注入（教程写法） |
-| 事务与远程调用 | 暂未加入 `@Transactional` 与商品服务远程调用，属于教程后续步骤 |
+| 事务与远程调用 | 已通过 Feign 完成商品查询与扣库存；本地事务与分布式一致性尚未处理 |
 | 数据库配置 | MySQL 8 驱动 + `serverTimezone=Asia/Shanghai` + Eureka 注册，端口 `8082` |
 
 ## 5. 已知问题 / 风险
 
-- **核心流程未完成**：`OrderServiceImpl.create()` 中查询商品信息、计算总价、扣库存仍为 `TODO`；订单总金额写死 `new BigDecimal(5)`，与实际商品明细无关。
-- **订单明细未入库**：`orderDetailRepository` 已注入但未使用，`OrderDetail` 列表没有保存到 `order_detail` 表。
-- **返回的 orderId 为 null**：`OrderServiceImpl.create()` 没有把生成的 `orderId` 回填到 `orderDTO`，控制器 `result.getOrderId()` 取到 `null`，接口实际返回 `{"orderId": null}`。
+- **部分落库风险**：`OrderServiceImpl.create()` 无 `@Transactional`，明细先逐条 `save` 再远程扣库存，若扣库存失败或主表保存失败，已保存的明细不会回滚。
+- **商品不存在时静默跳过**：内层循环只处理匹配到的商品，未匹配的商品不会报错也不会保存明细，可能少算金额、少扣库存。
+- **远程调用异常未统一处理**：product 不可用或库存不足时 Feign 抛 `FeignException`，接口返回默认 500。
 - **缺少全局异常处理**：`OrderException` 直接抛出且无 `@ControllerAdvice`，前端收到的是 Spring Boot 默认 500 错误体而非统一 `ResultVO`；`OrderException.code` 也无 getter，外部拿不到错误码。
 - **参数校验细节**：`bindingResult.getFieldError()` 在存在全局错误（对象级错误）时可能为 `null`；`OrderForm` 使用已废弃的 `org.hibernate.validator.constraints.NotEmpty`，应使用 `javax.validation.constraints.NotBlank/NotEmpty`。
 - **购物车明细无校验**：`items` 直接反序列化为 `OrderDetail` 实体，未校验 `productQuantity` 正数、单价、商品是否存在；客户端可注入 `detailId`、`orderId` 等字段。
@@ -346,14 +330,13 @@ public static OrderDTO convert(OrderForm orderForm) {
 - **隐式属性拷贝**：`BeanUtils.copyProperties(orderDTO, orderMaster)` 依赖字段同名，字段改名会静默丢失；后续若增加同名不同义字段可能误拷贝。
 - **原始类型与告警**：`ResultVOUtil.success()` 返回原始 `ResultVO`，`OrderController.create()` 声明的 `ResultVO<Map<String, String>>` 与 `ResultVO` 存在 unchecked 告警。
 - **包名不规范**：`com.imooc.order.VO` 包名大写，不符合 Java 包名小写习惯。
-- **CartDTO 未使用**：`CartDTO` 已定义但当前链路未引用，后续调用商品服务扣库存时会使用。
 - **配置明文与环境硬编码**：`application.yml` 中数据库账号密码 `root/123456` 明文、MySQL/Eureka 地址写死本机，未使用环境变量或配置中心。
 - **无业务层/控制层测试**：当前仅有 `OrderMasterRepositoryTest` 集成测试（依赖真实 MySQL/Eureka），`OrderServiceImpl`、`OrderController` 无测试覆盖。
 - **Maven 插件 skip**：`spring-boot-maven-plugin` 配置了 `<skip>true</skip>`，命令行 `mvn spring-boot:run` 与 `repackage` 被跳过，影响命令行运行与可执行 jar 打包。
 
 ## 6. 建议改进方向
 
-- 补全 `OrderServiceImpl.create()`：根据 `orderDetailList` 调用 `product` 服务查询商品、计算总价并扣库存；完成后将生成的 `orderId` 回填 `orderDTO.setOrderId(orderId)`，并保存每条 `OrderDetail`（设置 `detailId`、`orderId`）。
+- `OrderServiceImpl.create()` 已实现商品查询、总价计算、扣库存与入库；后续建议调整为先校验/扣库存再批量落库，并补充 `@Transactional` 与远程异常处理（详见 [OrderServiceImpl.create 分析](OrderServiceImpl_create分析.md)）。
 - 为 `create()` 添加 `@Transactional(rollbackFor = Exception.class)`，出现异常或远程扣库存失败时回滚订单主表/明细。
 - 增加全局异常处理器（如 `@RestControllerAdvice` 的 `OrderExceptionHandler`），捕获 `OrderException` 并转换为 `ResultVO`（`code`、`msg`），同时为 `OrderException` 暴露 `getCode()`。
 - 将 `OrderForm` 的 `@NotEmpty` 替换为 `javax.validation.constraints.NotBlank` / `NotEmpty`，并处理全局错误与 `getFieldError()` 可能为空的情况（如 `getAllErrors().get(0)`）。

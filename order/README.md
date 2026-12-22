@@ -69,6 +69,8 @@ mvn clean package
 - [order 模块配置说明](docs/order-module-config.md)
 - [order 订单数据层说明](docs/order-data-layer.md)
 - [order 下单流程说明](docs/order-create-flow.md)
+- [下单流程 API 文档（含 Postman 示例）](docs/order-api.md)
 - [ClientController.getProductMsg 函数分析](doc/ClientController_getProductMsg分析.md)
 - [ClientController.getProductList 函数分析](doc/ClientController_getProductList分析.md)
 - [ClientController.productDecreaseStock 函数分析](doc/ClientController_productDecreaseStock分析.md)
+- [OrderServiceImpl.create 函数分析](doc/OrderServiceImpl_create分析.md)

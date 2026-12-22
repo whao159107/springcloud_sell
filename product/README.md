@@ -56,3 +56,8 @@ mvn spring-boot:run
 - 启动前请先启动 `eurkea` 模块，并确保本地 MySQL 已创建 `SpringCloud_Sell` 数据库。
 - 当前未缩短心跳与租约时间，使用默认值（心跳 30 秒、租约 90 秒）；如需本地开发快速感知实例下线，可参考 `client/application.yml` 中的 `eureka.instance` 配置。
 - `pom.xml` 中 `spring-boot-maven-plugin` 配置了 `<skip>true</skip>`，命令行执行 `mvn spring-boot:run` 会被跳过；可在 IDEA 中直接运行 `ProductApplication`，或移除该配置（临时覆盖可加 `-Dspring-boot.run.skip=false`）。
+
+## 文档
+
+- [product 商品服务 API 文档（含 Postman 示例）](docs/product-api.md)
+- [ResultVOUtil 响应结果工具类说明](docs/result-voutil.md)

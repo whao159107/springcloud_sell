@@ -3,7 +3,7 @@
 > 所属类：`com.imooc.product.controller.ProductController`
 > 功能：查询所有在架商品，按类目分组组装成列表返回给前端
 > 设计意图：返回 `ResultVO<List<ProductVO>>`；当前方法签名写为 `ResultVO<ProductVO>`，详见第 5 节
-> 相关文档：[商品服务分层调用分析](商品服务分层分析.md) | [文档索引](README.md)
+> 相关文档：[商品服务分层调用分析](ProductService_layered分析.md) | [文档索引](README.md)
 
 ---
 
@@ -257,7 +257,7 @@ List<ProductCategory> findByCategoryTypeIn(List<Integer> categoryTypeList);
 ## 7. 相关文档
 
 - [文档索引](README.md)
-- [商品服务分层调用分析](商品服务分层分析.md)
+- [商品服务分层调用分析](ProductService_layered分析.md)
 - [商品服务层说明](../docs/guide/product-service-layer.md)
 - [类目服务层说明](../docs/guide/category-service.md)
 - [商品列表接口说明](../docs/guide/product-controller-list.md)

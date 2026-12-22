@@ -1,0 +1,161 @@
+{
+  "info": {
+    "name": "SpringCloud Sell - 下单流程 API",
+    "description": "order 服务下单接口与联调接口的 Postman 调用示例。product 接口集合见 product/docs/postman/product-api.postman_collection.json。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "order_base",
+      "value": "http://localhost:8082"
+    }
+  ],
+  "item": [
+    {
+      "name": "下单 - POST /order/create (x-www-form-urlencoded)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "name",
+              "value": "张三",
+              "type": "text"
+            },
+            {
+              "key": "phone",
+              "value": "18868822111",
+              "type": "text"
+            },
+            {
+              "key": "address",
+              "value": "慕课网总部",
+              "type": "text"
+            },
+            {
+              "key": "openid",
+              "value": "ew3euwhd7sjw9diwkq",
+              "type": "text"
+            },
+            {
+              "key": "items",
+              "value": "[{\"productId\":\"157875196366160022\",\"productQuantity\":2},{\"productId\":\"164103465734242707\",\"productQuantity\":1}]",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{order_base}}/order/create",
+          "host": [
+            "{{order_base}}"
+          ],
+          "path": [
+            "order",
+            "create"
+          ]
+        },
+        "description": "下单接口。Body 选择 x-www-form-urlencoded，items 为 JSON 字符串，可包含多个商品明细。"
+      }
+    },
+    {
+      "name": "下单 - POST /order/create (form-data)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "name",
+              "value": "张三",
+              "type": "text"
+            },
+            {
+              "key": "phone",
+              "value": "18868822111",
+              "type": "text"
+            },
+            {
+              "key": "address",
+              "value": "慕课网总部",
+              "type": "text"
+            },
+            {
+              "key": "openid",
+              "value": "ew3euwhd7sjw9diwkq",
+              "type": "text"
+            },
+            {
+              "key": "items",
+              "value": "[{\"productId\":\"157875196366160022\",\"productQuantity\":2},{\"productId\":\"164103465734242707\",\"productQuantity\":1}]",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{order_base}}/order/create",
+          "host": [
+            "{{order_base}}"
+          ],
+          "path": [
+            "order",
+            "create"
+          ]
+        },
+        "description": "与上一条等价，Body 选择 form-data，所有字段类型选择 Text。"
+      }
+    },
+    {
+      "name": "Feign 调 product 探测 - GET /getProductMsg",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{order_base}}/getProductMsg",
+          "host": [
+            "{{order_base}}"
+          ],
+          "path": [
+            "getProductMsg"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Feign 查商品 - GET /getProductList",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{order_base}}/getProductList",
+          "host": [
+            "{{order_base}}"
+          ],
+          "path": [
+            "getProductList"
+          ]
+        },
+        "description": "内部调用 ProductClient.listForOrder 查询商品并打印日志，固定返回 ok。"
+      }
+    },
+    {
+      "name": "Feign 扣库存 - GET /productDecreaseStock",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{order_base}}/productDecreaseStock",
+          "host": [
+            "{{order_base}}"
+          ],
+          "path": [
+            "productDecreaseStock"
+          ]
+        },
+        "description": "内部调用 ProductClient.decreaseStock 对商品 164103465734242707 扣减 2 件，固定返回 ok。"
+      }
+    }
+  ]
+}

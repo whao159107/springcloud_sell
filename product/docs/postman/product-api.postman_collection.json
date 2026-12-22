@@ -1,0 +1,113 @@
+{
+  "info": {
+    "name": "SpringCloud Sell - product 商品服务 API",
+    "description": "product 商品服务接口的 Postman 调用示例。先启动 eurkea、product 与本地 MySQL。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "product_base",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "查询商品列表 - GET /product/list",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{product_base}}/product/list",
+          "host": [
+            "{{product_base}}"
+          ],
+          "path": [
+            "product",
+            "list"
+          ]
+        },
+        "description": "查询所有在架商品，按类目分组返回 ResultVO。"
+      }
+    },
+    {
+      "name": "按 ID 批量查商品 - POST /product/listForOrder",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\"157875196366160022\",\"164103465734242707\"]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{product_base}}/product/listForOrder",
+          "host": [
+            "{{product_base}}"
+          ],
+          "path": [
+            "product",
+            "listForOrder"
+          ]
+        },
+        "description": "按商品 ID 列表批量查询商品信息。Body 选择 raw -> JSON，传入 JSON 数组。"
+      }
+    },
+    {
+      "name": "扣库存 - POST /product/decreaseStock",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[{\"productId\":\"157875196366160022\",\"productQuantity\":2}]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{product_base}}/product/decreaseStock",
+          "host": [
+            "{{product_base}}"
+          ],
+          "path": [
+            "product",
+            "decreaseStock"
+          ]
+        },
+        "description": "按商品明细扣减库存。商品不存在或库存不足时 product 返回 500。"
+      }
+    },
+    {
+      "name": "探测 product - GET /msg",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{product_base}}/msg",
+          "host": [
+            "{{product_base}}"
+          ],
+          "path": [
+            "msg"
+          ]
+        }
+      }
+    }
+  ]
+}
