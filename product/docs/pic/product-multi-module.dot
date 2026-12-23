@@ -1,0 +1,13 @@
+digraph product_modules {
+    rankdir=LR;
+    graph [bgcolor="white", fontname="Microsoft YaHei", pad="0.3", nodesep="0.5", ranksep="0.8"];
+    node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=11, color="#4A78B5", fillcolor="#E8F1FB", margin="0.2,0.12"];
+    edge [fontname="Microsoft YaHei", fontsize=10, color="#555555"];
+
+    server [label="product-server\nController / Service / Repository\n可执行 Spring Boot 应用"];
+    client [label="product-client\nProductClient（OpenFeign 接口）\n供其他服务引用的客户端 SDK"];
+    common [label="product-common\nProductInfoOutput\nDecreaseStockInput\n共享传输对象"];
+
+    client -> common [label="依赖"];
+    server -> common [label="依赖"];
+}

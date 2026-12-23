@@ -1,0 +1,16 @@
+digraph order_modules {
+    rankdir=LR;
+    graph [bgcolor="white", fontname="Microsoft YaHei", pad="0.3", nodesep="0.5", ranksep="0.8"];
+    node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=11, color="#4A78B5", fillcolor="#E8F1FB", margin="0.2,0.12"];
+    edge [fontname="Microsoft YaHei", fontsize=10, color="#555555"];
+
+    order_server [label="order-server\nController / Service / Repository\n可执行 Spring Boot 应用"];
+    order_client [label="order-client\n空模块（预留）", style="rounded,dashed,filled", fillcolor="#F5F5F5", color="#999999"];
+    order_common [label="order-common\n空模块（预留）", style="rounded,dashed,filled", fillcolor="#F5F5F5", color="#999999"];
+    product_client [label="product-client\nProductClient（OpenFeign 接口）", fillcolor="#EAF6EA", color="#5B9B5B"];
+    product_common [label="product-common\nProductInfoOutput\nDecreaseStockInput", fillcolor="#EAF6EA", color="#5B9B5B"];
+
+    order_server -> product_client [label="依赖"];
+    order_server -> product_common [label="依赖"];
+    product_client -> product_common [label="依赖"];
+}
