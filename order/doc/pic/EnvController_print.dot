@@ -1,0 +1,40 @@
+digraph EnvController_print {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="启动 OrderApplication", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    boot [label="加载 bootstrap.yml\nname=order\nconfig.discovery.enabled=true\nservice-id=config, profile=dev\nfail-fast=true", shape=box, style=filled, fillcolor="#e2e3e5"];
+    disco [label="通过 Eureka 发现\n服务名 config 的实例", shape=box, style=filled, fillcolor="#d1ecf1"];
+    hasInst [label="存在可用\nconfig 实例?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    noInst [label="fail-fast=true\n启动失败并报配置中心异常", shape=box, style=filled, fillcolor="#f8d7da"];
+    fetch [label="Config Client 请求配置中心\nGET http://<config实例>/order/dev", shape=box, style=filled, fillcolor="#d1ecf1"];
+    server [label="Config Server 读取远程 Git\nconfig-repo/order-dev.yml\n+ config-repo/order.yml", shape=box, style=filled, fillcolor="#d1ecf1"];
+    env [label="返回 propertySources\nEnvironment 中 env=dev", shape=box, style=filled, fillcolor="#d4edda"];
+    hasEnv [label="存在 env\n属性?", shape=diamond, style=filled, fillcolor="#fff3cd"];
+    noEnv [label="@Value(\"${env}\") 解析失败\nBean 创建异常", shape=box, style=filled, fillcolor="#f8d7da"];
+    inject [label="@Value(\"${env}\")\n注入 EnvController.env", shape=box, style=filled, fillcolor="#d1ecf1"];
+    ready [label="启动完成，监听 8082", shape=box, style=filled, fillcolor="#d4edda"];
+    req [label="HTTP GET /env/print", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+    ctrl [label="EnvController.print()\nreturn env", shape=box, style=filled, fillcolor="#cfe2ff"];
+    end [label="响应文本 dev", shape=ellipse, style=filled, fillcolor="#e8f0fe"];
+
+    start -> boot;
+    boot -> disco;
+    disco -> hasInst;
+    hasInst -> noInst [label="否", style=dotted, color="#999999"];
+    noInst -> end [style=dotted, color="#999999", label="启动终止"];
+    hasInst -> fetch [label="是"];
+    fetch -> server;
+    server -> env;
+    env -> hasEnv;
+    hasEnv -> noEnv [label="否", style=dotted, color="#999999"];
+    noEnv -> end [style=dotted, color="#999999", label="启动失败"];
+    hasEnv -> inject [label="是"];
+    inject -> ready;
+    ready -> req [style=dashed, label="应用就绪后"];
+    req -> ctrl;
+    ctrl -> end;
+}

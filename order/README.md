@@ -8,6 +8,7 @@
 - Spring Boot 2.4.2
 - Spring Cloud 2020.0.6
 - Spring Cloud Starter Netflix Eureka Client
+- Spring Cloud Config Client（含 bootstrap starter）
 - Spring Boot Starter Web
 - Spring Boot Starter Data JPA
 - MySQL Connector/J
@@ -51,26 +52,35 @@ mvn clean package
 
 ## 配置说明
 
-配置位于 `src/main/resources/application.yml`：
+已接入 Config Client，配置分为本地与配置中心两部分：
 
-- `spring.application.name: order`：注册到 Eureka 的服务名为 `order`；
-- `spring.datasource.*`：MySQL 数据源配置（数据库 `SpringCloud_Sell`，地址 `127.0.0.1:3306`，账号 `root/123456`，驱动 `com.mysql.cj.jdbc.Driver`，含 `serverTimezone=Asia/Shanghai`）；
-- `eureka.client.service-url.defaultZone: http://localhost:8761/eureka/`：注册中心地址；
-- `server.port: 8082`：服务监听 `8082` 端口，避开 `client`（8080）与 `product`（8081）。
+- `order/server/src/main/resources/bootstrap.yml`：
+  - `spring.application.name: order`：注册到 Eureka 的服务名为 `order`，同时作为配置中心的应用名；
+  - `spring.cloud.config.discovery.enabled: true`：通过 Eureka 发现配置中心；
+  - `spring.cloud.config.discovery.service-id: config`：配置中心服务名；
+  - `spring.cloud.config.profile: dev`：当前启用的配置环境，拉取 `config-repo/order-dev.yml` 与 `order.yml`；
+  - `eureka.client.service-url.defaultZone: http://localhost:8761/eureka/`：注册中心地址。
+- `order/server/src/main/resources/application.yml`：
+  - `server.port: 8082`：服务监听 `8082` 端口，避开 `client`（8080）与 `product`（8081）。
+- 数据源（MySQL `SpringCloud_Sell`）、Eureka 等配置由配置中心下发，详见 [Config Client 配置变更说明](docs/guide/configure-config-client.md)。
 
 ## 启动前提
 
 - 先启动 `eurkea` 模块（`8761` 端口）；
+- 再启动 `config` 配置中心（`8081` 端口），远程 `config-repo/` 中需存在 `order.yml` 与 `order-dev.yml`；
 - 本地 MySQL 已启动，并存在 `SpringCloud_Sell` 数据库；
-- 浏览器访问 `http://localhost:8761`，控制台应出现 `ORDER` 服务实例。
+- 浏览器访问 `http://localhost:8761`，控制台应出现 `ORDER` 与 `CONFIG` 服务实例；
+- 访问 `http://localhost:8082/env/print`，应返回当前 `profile` 对应的 `env` 值（`dev` 或 `test`）。
 
 ## 文档
 
 - [order 模块配置说明](docs/order-module-config.md)
+- [Config Client 配置变更说明](docs/guide/configure-config-client.md)
 - [order 订单数据层说明](docs/order-data-layer.md)
 - [order 下单流程说明](docs/order-create-flow.md)
 - [下单流程 API 文档（含 Postman 示例）](docs/order-api.md)
 - [ClientController.getProductMsg 函数分析](doc/ClientController_getProductMsg分析.md)
+- [EnvController.print 函数分析](doc/EnvController_print分析.md)
 - [ClientController.getProductList 函数分析](doc/ClientController_getProductList分析.md)
 - [ClientController.productDecreaseStock 函数分析](doc/ClientController_productDecreaseStock分析.md)
 - [OrderServiceImpl.create 函数分析](doc/OrderServiceImpl_create分析.md)
