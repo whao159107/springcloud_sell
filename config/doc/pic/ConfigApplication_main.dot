@@ -10,8 +10,8 @@ digraph ConfigApplication_main {
     boot [label="@SpringBootApplication\n组件扫描 + 自动配置"];
     discovery [label="@EnableDiscoveryClient\n注册到 Eureka（serviceId=config）"];
     server [label="@EnableConfigServer\n导入 Spring Cloud Config Server 配置"];
-    load [label="加载 application.yml\nspring.application.name=config\nspring.cloud.config.server.git.uri=file:///E:/springcloudmuke/config-repo\ndefault-label=master\neureka.client.service-url.defaultZone=http://localhost:8761/eureka/\nserver.port=8081", fillcolor="#d1ecf1"];
-    repo [label="初始化 EnvironmentRepository\nMultipleJGitEnvironmentRepository\n克隆/读取本地 Git 仓库 config-repo"];
+    load [label="加载 application.yml\nspring.application.name=config\nspring.cloud.config.server.git.uri=\n  https://github.com/whao159107/springcloud_sell.git\ndefault-label=master\nsearch-paths=config-repo\neureka.client.service-url.defaultZone=http://localhost:8761/eureka/\nserver.port=8081", fillcolor="#d1ecf1"];
+    repo [label="初始化 EnvironmentRepository\nMultipleJGitEnvironmentRepository\n克隆远程 GitHub 仓库\n按 search-paths=config-repo 搜索配置"];
     reg [label="向 Eureka 注册\nCONFIG 服务实例（8081）", fillcolor="#d4edda"];
     regfail [label="Eureka 不可达\n注册失败/日志报错", fillcolor="#f8d7da"];
     listen [label="HTTP 8081 暴露 Config Server 接口\n/{application}/{profile}\n/{label}/{application}-{profile}.yml\n/{application}-{profile}.yml", fillcolor="#d4edda"];
@@ -25,13 +25,13 @@ digraph ConfigApplication_main {
     listen -> ready;
 
     subgraph cluster_repo {
-        label="config-repo（Git 仓库，分支 master / release）";
+        label="远程仓库 springcloud_sell（master 分支 config-repo/ 目录）";
         style="rounded,dashed";
         color="#999999";
         fontname="Microsoft YaHei";
-        f1 [label="master: order.yml\n（默认配置）"];
-        f2 [label="master: order-test.yml\n（env: test）"];
-        f3 [label="release: order-dev.yml\n（env: dev, label: release）"];
+        f1 [label="config-repo/order.yml\n（默认配置）"];
+        f2 [label="config-repo/order-test.yml\n（env: test）"];
+        f3 [label="config-repo/order-dev.yml\n（env: dev, label: release）"];
     }
     repo -> f1 [style=dashed, label="读取"];
     repo -> f2 [style=dashed];

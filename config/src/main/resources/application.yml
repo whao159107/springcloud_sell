@@ -5,7 +5,9 @@ spring:
     config:
       server:
         git:
-          uri: https://gitee.com/SpringCloud_Sell/config-repo
+          uri: https://github.com/whao159107/springcloud_sell.git
+          default-label: master
+          search-paths: config-repo
 eureka:
   client:
     service-url:

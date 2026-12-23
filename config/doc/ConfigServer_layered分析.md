@@ -1,7 +1,7 @@
 # Config Server 统一配置中心分析
 
 > 所属模块：`config`（`com.imooc.config.ConfigApplication`）
-> 功能：作为 Eureka 客户端注册到注册中心，以 Git 仓库作为配置后端，对外提供 Spring Cloud Config Server 的配置读取接口
+> 功能：作为 Eureka 客户端注册到注册中心，以远程 Git 仓库作为配置后端，对外提供 Spring Cloud Config Server 的配置读取接口
 > 对应视频：第 6 章 统一配置中心 · 6-2 Config Server
 > 相关文档：[Config Server 配置说明](../docs/guide/configure-config-server.md)
 
@@ -9,7 +9,7 @@
 
 ## 1. 概述
 
-- 函数定位：`HTTP GET /{application}/{profile}` 等请求 → Config Server 框架 `EnvironmentController` → `MultipleJGitEnvironmentRepository` → JGit 读取 `config-repo` → 返回 `Environment`（`propertySources`）。
+- 函数定位：`HTTP GET /{application}/{profile}` 等请求 → Config Server 框架 `EnvironmentController` → `MultipleJGitEnvironmentRepository` → JGit 克隆/读取远程仓库 `springcloud_sell` 的 `config-repo/` 目录 → 返回 `Environment`（`propertySources`）。
 - 启动入口：`ConfigApplication.main(#13-15)`，类上三个注解共同完成「Spring Boot 应用 + Eureka 客户端 + 配置中心服务端」。
 - 核心区别：与类似方案的对比表
 
@@ -17,28 +17,32 @@
 |---|---|---|---|
 | 本地 `application.yml` | 每个服务各自维护配置，随 jar 打包 | 零依赖、启动即用 | 配置分散；修改需重新打包发布；无法按环境集中管理 |
 | 仅 Eureka 注册中心 | 只做服务发现，配置仍在各服务本地 | 架构简单 | 不解决配置集中化问题 |
-| 视频方案：Config Server + Gitee 远程仓库 | Gitee 私有仓库存放 `order*.yml`，配置中心用 `username`/`password` 拉取 | 配置集中、支持 `label`（分支）与多环境；可配合后续 Bus 动态刷新 | 依赖外网与仓库凭据；视频仓库已不可访问（403） |
-| 本项目方案：Config Server + Gitee 远程仓库（与视频一致） | `uri: https://gitee.com/SpringCloud_Sell/config-repo` + `username`/`password` | 与视频配置完全一致；配置集中、支持 `label`（分支）与多环境 | 视频仓库凭据已失效（认证失败/403），当前环境无法实际拉取；需改用可用仓库或本地仓库 |
+| 视频方案：Config Server + Gitee 私有仓库 | Gitee 仓库存放 `order*.yml`，配置中心用 `username`/`password` 拉取 | 配置集中、支持 `label`（分支）与多环境；可配合后续 Bus 动态刷新 | 依赖外网与仓库凭据；视频仓库已不可访问（403） |
+| 本项目方案：Config Server + GitHub 公开仓库 | `uri: https://github.com/whao159107/springcloud_sell.git`，`search-paths: config-repo` | 公开仓库无需凭据；随主工程一起版本管理；配置集中、支持多环境 | 需要外网访问 GitHub；公开仓库中的测试数据明文可见 |
 
-- 调用链：`ConfigApplication.main(#13-15)` → `@EnableConfigServer` 导入 Config Server 自动配置 → `ConfigServerAutoConfiguration` 注册 `EnvironmentController` / `ResourceController` → `EnvironmentRepository.findOne(name, profiles, label)` → `MultipleJGitEnvironmentRepository` → JGit 克隆/读取 `config-repo` 对应分支文件 → 返回 `Environment` JSON 或 `.yml`/`.properties` 文本。
+- 调用链：`ConfigApplication.main(#13-15)` → `@EnableConfigServer` 导入 Config Server 自动配置 → `ConfigServerAutoConfiguration` 注册 `EnvironmentController` / `ResourceController` → `EnvironmentRepository.findOne(name, profiles, label)` → `MultipleJGitEnvironmentRepository` → JGit 克隆/读取 GitHub 仓库 `master` 分支的 `config-repo/` 目录文件 → 返回 `Environment` JSON 或 `.yml`/`.properties` 文本。
 - 命令示例：
 
 ```bash
-# 默认配置（master: order.yml）
-curl http://localhost:8081/order.yml
+# 默认配置（master: config-repo/order.yml，default profile）
+curl http://localhost:8081/order/default
+curl http://localhost:8081/order-default.yml
 
-# 测试环境配置（master: order-test.yml）
+# 测试环境配置（master: config-repo/order-test.yml）
 curl http://localhost:8081/order-test.yml
 curl http://localhost:8081/order/test
 
-# 按分支读取（release: order-dev.yml）
-curl http://localhost:8081/release/order-dev.yml
+# 开发环境配置（master: config-repo/order-dev.yml）
+curl http://localhost:8081/order-dev.yml
 ```
+
+- 接口只支持 `/{application}/{profile}`、`/{application}-{profile}.yml`、`/{label}/{application}-{profile}.yml` 三种形式；`/order.yml` 不是合法路由，会返回 404，`order.yml` 请用 `/order/default` 或 `/order-default.yml` 访问。
 
 - 限制条件：
   - 需先启动 Eureka Server（`eurkea`，端口 `8761`）；否则 Config Server 可启动并对外提供接口，但无法完成服务注册；
-  - `config-repo` 必须是合法 Git 仓库，且配置文件已 `git commit`；直接改工作区文件 Config Server 读取不到（JGit 读的是仓库提交内容/缓存）；
-  - `spring.cloud.config.server.git.uri` 与视频一致，使用 Gitee 仓库 `https://gitee.com/SpringCloud_Sell/config-repo`；该仓库凭据现已失效（认证失败），联网拉取会失败，需替换为可访问的远程仓库；
+  - 配置文件必须提交并推送到远程 GitHub 仓库；只改本地文件 Config Server 读取不到（JGit 读取远程仓库内容）；
+  - `spring.cloud.config.server.git.uri` 指向远程公开仓库 `https://github.com/whao159107/springcloud_sell.git`，配置文件不在仓库根目录，必须配置 `search-paths: config-repo`；
+  - JGit 不读取系统代理，需在 JVM 启动参数中配置 `-Dhttps.proxyHost/-Dhttps.proxyPort`（及 `http.*`），否则访问 GitHub 会报 `cannot open git-upload-pack` / 读取超时；
   - 端口为 `8081`（视频为默认 `8080`；本工程 `product` 已占用 `8080`）；
   - 视频中的 Spring Boot `2.0.0.M3` / Spring Cloud `Finchley.M2` 已替换为本工程的 `2.5.3` / `2020.0.6`（兼容性原因见 `configure-config-server.md`）；
   - 本模块只负责下发配置，尚未引入 Config Client（6-3）与 Spring Cloud Bus（6-4 之后），配置变更不会自动推送到服务端。
@@ -67,8 +71,8 @@ curl http://localhost:8081/release/order-dev.yml
 | `@SpringBootApplication` | 是 | 展开分析（框架说明） | 组件扫描 + 自动配置 |
 | `@EnableDiscoveryClient` | 是 | 展开分析（框架说明） | 启用 Eureka 客户端注册与发现 |
 | `@EnableConfigServer` | 是 | 展开分析（框架说明） | 导入 Config Server 配置，暴露 HTTP 接口 |
-| `application.yml` 配置加载 | 是 | 展开分析 | 应用名、Git 仓库、Eureka、端口 |
-| `EnvironmentRepository.findOne()`（框架） | 是 | 展开分析（框架说明） | 按 name/profile/label 读取 Git 仓库配置 |
+| `application.yml` 配置加载 | 是 | 展开分析 | 应用名、远程 Git 仓库、搜索路径、Eureka、端口 |
+| `EnvironmentRepository.findOne()`（框架） | 是 | 展开分析（框架说明） | 按 name/profile/label 读取远程 Git 仓库配置 |
 | `ConfigApplicationTests.contextLoads()` | 否 | 汇总表格 | 上下文加载冒烟测试 |
 | `spring-boot-maven-plugin` | 否 | 汇总表格 | 构建插件配置 |
 
@@ -121,7 +125,7 @@ public class ConfigApplication {
 
 ![Config Server 启动与请求处理流程](pic/ConfigApplication_main.svg)
 
-### 3.3 application.yml 配置加载（1-15）
+### 3.3 application.yml 配置加载（1-16）
 
 ```yaml
 spring:
@@ -131,9 +135,9 @@ spring:
     config:
       server:
         git:
-          uri: https://gitee.com/SpringCloud_Sell/config-repo
-          username: liy835@163.com
-          password: T#27h*E$cg@%}j
+          uri: https://github.com/whao159107/springcloud_sell.git
+          default-label: master
+          search-paths: config-repo
 eureka:
   client:
     service-url:
@@ -145,9 +149,9 @@ server:
 **要点**：
 
 - **`spring.application.name: config`**：服务名，即 Eureka 中注册的 `CONFIG` 实例。
-- **`spring.cloud.config.server.git.uri`**：与视频一致的 Gitee 仓库 `https://gitee.com/SpringCloud_Sell/config-repo`。
-- **`username` / `password`**：视频中的 Gitee 账号与密码，用于访问仓库；该凭据现已失效，实际拉取会报认证失败。
-- **未配置 `default-label`**：与视频一致，未指定 label 时默认读取 `master` 分支。
+- **`spring.cloud.config.server.git.uri`**：远程公开仓库 `https://github.com/whao159107/springcloud_sell.git`；公开仓库无需 `username`/`password`。
+- **`default-label: master`**：未在 URL 中指定 label 时默认读取 `master` 分支。
+- **`search-paths: config-repo`**：Spring Cloud Config 默认只搜索仓库根目录；配置文件位于仓库的 `config-repo/` 子目录，必须通过该配置把子目录加入搜索范围。
 - **`eureka.client.service-url.defaultZone`**：Eureka 注册中心地址 `http://localhost:8761/eureka/`，与 `eurkea` 模块保持一致。
 - **`server.port: 8081`**：规避 `product`（8080）与 `order`（8082）端口占用；视频中未显式配置端口，使用默认 `8080`。
 - **无 `bootstrap.yml`**：配置中心自身的仓库位置与 Eureka 地址必须保留在本地配置中，否则无法启动拉取自身配置。
@@ -159,32 +163,33 @@ server:
 1. `EnvironmentController` 解析路由：
    - `/{application}/{profile}`（如 `/order/test`）
    - `/{application}-{profile}.yml`（如 `/order-test.yml`）
-   - `/{label}/{application}-{profile}.yml`（如 `/release/order-dev.yml`）
+   - `/{label}/{application}-{profile}.yml`（如 `/master/order-test.yml`）
    - `/{label}/{application}-{profile}.properties`
 2. 调用 `EnvironmentRepository.findOne(String name, String profiles, String label)`；
-3. `MultipleJGitEnvironmentRepository`（继承 `JGitEnvironmentRepository`）定位 `uri` 指向的 Git 仓库，按 `label`（分支，缺省 `master`）检出对应内容；
-4. 按 `{application}.yml` 与 `{application}-{profile}.yml` 查找并解析 YAML，合并为 `Environment` 的 `propertySources`；
+3. `MultipleJGitEnvironmentRepository`（继承 `JGitEnvironmentRepository`）定位 `uri` 指向的远程 Git 仓库，按 `label`（分支，缺省 `master`）克隆/检出内容；
+4. 在仓库根目录及 `search-paths`（`config-repo/`）中查找 `{application}.yml` 与 `{application}-{profile}.yml`，解析 YAML 并合并为 `Environment` 的 `propertySources`；
 5. URL 带 `.yml`/`.properties` 后缀时直接输出对应格式文本，否则返回包含 `name`、`profiles`、`label`、`propertySources` 的 JSON。
 
 **要点**：
 
 - **profile 与文件名对应**：`/order/test` 等价于查找 `order-test.yml`；`order.yml` 作为基础配置始终参与合并。
-- **label 即分支**：`/release/order-dev.yml` 指定读取 `release` 分支的 `order-dev.yml`。
+- **label 即分支**：URL 中的 `label` 对应仓库分支，如 `/master/order-test.yml`。
+- **search-paths 生效**：文件位于 `config-repo/` 子目录，`search-paths: config-repo` 使框架同时搜索仓库根目录与该子目录。
 - **文件缺失报错**：请求的 name/profile 在仓库中不存在文件时，直接访问 `.yml` 返回 500（`Failed to load property source`），与视频中未创建 `order.yml` 时的报错一致。
-- **仓库需提交**：JGit 读取的是 Git 提交内容，修改文件后必须先 `git commit`（必要时清理本地缓存目录）才能读到新配置。
+- **仓库需推送**：JGit 读取远程 Git 提交内容，修改文件后必须先 `git commit` 并 `git push`（必要时清理本地缓存目录）才能读到新配置。
 
 ### 3.5 config-repo 配置文件与视频对应关系
 
-| 分支 | 文件 | 关键内容 | 验证 URL |
-|---|---|---|---|
-| `master` | `order.yml` | `spring.application.name=order`、datasource、eureka | `GET /order.yml` |
-| `master` | `order-test.yml` | 同上 + `env: test` | `GET /order-test.yml`、`GET /order/test` |
-| `release` | `order-dev.yml` | 同上 + `env: dev`、`label: release` | `GET /release/order-dev.yml` |
+| 文件（远程 `config-repo/` 目录） | 关键内容 | 验证 URL |
+|---|---|---|
+| `order.yml` | `spring.application.name=order`、datasource、eureka | `GET /order/default`、`GET /order-default.yml` |
+| `order-test.yml` | 同上 + `env: test` | `GET /order-test.yml`、`GET /order/test` |
+| `order-dev.yml` | 同上 + `env: dev`、`label: release` | `GET /order-dev.yml`、`GET /master/order-dev.yml` |
 
 **要点**：
 
-- **命名约定**：`{application}-{profile}.yml`，与视频中 Gitee 仓库的文件命名完全一致。
-- **视频来源**：`order.yml`、`order-test.yml`、`release` 分支 `order-dev.yml` 均按视频 6-2 的操作还原。
+- **命名约定**：`{application}-{profile}.yml`，与视频中仓库的文件命名完全一致。
+- **视频来源**：`order.yml`、`order-test.yml`、`order-dev.yml` 均按视频 6-2 的操作还原；视频中 `order-dev.yml` 位于 `release` 分支，本工程合并进主仓库 `master` 的 `config-repo/` 目录统一管理。
 - **驱动差异**：视频使用 `com.mysql.jdbc.Driver` 且不带时区参数；本项目与 `order` 模块保持一致，使用 `com.mysql.cj.jdbc.Driver` + `serverTimezone=Asia/Shanghai`，避免 MySQL 8 连接与驱动问题。
 
 ### 3.6 pom.xml 依赖与版本（6-53）
@@ -229,29 +234,30 @@ server:
 | 要点 | 说明 |
 |---|---|
 | 一个注解开启配置中心 | `@EnableConfigServer` 导入自动配置，暴露全套 Config Server 端点 |
-| 配置与服务注册分离 | 配置中心自身使用本地 `application.yml`，其余服务配置集中存放在 `config-repo` |
-| 按分支 + 环境拆分配置 | `master` 存默认/`test` 配置，`release` 分支存 `dev` 配置；URL 的 `label` 对应分支 |
-| 与视频配置一致 | Gitee 远程仓库地址、账号密码按视频原样配置 |
+| 配置与服务注册分离 | 配置中心自身使用本地 `application.yml`，其余服务配置集中存放在远程仓库 `config-repo/` 目录 |
+| 远程 Git + 子目录搜索 | `uri` 指向 GitHub 仓库，`search-paths: config-repo` 指定配置所在子目录 |
+| 按环境拆分配置 | `order.yml` 默认、`order-test.yml` 测试环境、`order-dev.yml` 开发环境 |
+| 公开仓库免凭据 | 与视频私有 Gitee 仓库不同，公开 GitHub 仓库无需 `username`/`password` |
 | 独立父版本 | `config` 使用 Boot `2.5.3` + Cloud `2020.0.6`，规避与其他模块 `2.4.2` 的不兼容 |
 | 端口错开 | `config:8081`、`product:8080`、`order:8082`、`eurkea:8761` 互不冲突 |
 | 预留服务发现 | `@EnableDiscoveryClient` 为 6-3 Config Client 通过 `discovery.service-id=config` 发现配置中心做准备 |
 
 ## 5. 已知问题 / 风险
 
-- **Gitee 仓库凭据失效**：视频中的仓库/账号密码当前认证失败（Incorrect username or password / 403），按视频配置启动后无法拉取任何配置。
-- **配置需提交 Git**：直接编辑 `config-repo` 工作区文件不会生效，必须 `git commit`；视频中提供的 `basedir` 调试方式未采用。
-- **明文敏感信息**：`order*.yml` 中的数据库账号密码（`root/123456`）明文存放在仓库中，任何能访问配置中心的人均可读取。
+- **依赖外网访问 GitHub**：Config Server 启动/首次请求时需要克隆远程仓库，网络不可达或 GitHub 限流时会失败。
+- **缺少 `search-paths` 会读不到配置**：配置文件不在仓库根目录，若遗漏 `search-paths: config-repo`，所有接口都会报找不到配置。
+- **配置需提交推送**：直接编辑本地 `config-repo` 文件不会生效，必须提交并推送到远程仓库。
+- **明文敏感信息**：`order*.yml` 中的数据库账号密码（`root/123456`）明文存放在公开仓库中，任何人可查看。
 - **缺少 Config Client 与 Bus**：当前仅能通过 HTTP 查询配置，`order`/`product` 尚未接入，配置变更无法自动刷新。
 - **端口与视频不同**：视频使用默认 `8080`，本项目为避让 `product` 改为 `8081`，按视频 URL 访问需替换端口。
-- **版本与视频不同**：视频为 `2.0.0.M3` / `Finchley.M2`，本项目使用新版本，部分旧教程配置项（如旧版 `management.security.enabled`）不适用。
-- **分支文件隔离**：`order-dev.yml` 只存在于 `release` 分支，在默认 `master` 上访问 `/order-dev.yml` 会失败（与视频一致，属预期行为）。
+- **版本与视频不同**：视频为 `2.0.0.M3` / `Finchley/M2`，本项目使用新版本，部分旧教程配置项不适用。
 - **无鉴权**：Config Server 接口未开启认证，局域网内可直接读取所有配置。
 
 ## 6. 建议改进方向
 
-- 将 `git.uri`/账号密码改为可配置项（环境变量或独立 profile），便于更换可访问的远程 Git 仓库。
+- 将 `git.uri`、`search-paths` 等改为可配置项（环境变量或独立 profile），便于在不同环境切换仓库。
 - 为 Config Server 增加 Spring Security Basic 认证，并与后续 Config Client 的 `username`/`password` 配套。
-- 将数据库密码等敏感配置改为占位符（`{cipher}` 加密或环境变量），避免明文入库。
+- 将数据库密码等敏感配置改为占位符（`{cipher}` 加密或环境变量），避免明文存放在公开仓库。
 - 统一各模块的 Spring Boot / Spring Cloud 版本，减少 `config` 单独使用 `2.5.3` 的维护成本。
 - 接入 6-3 Config Client：为 `order`、`product` 增加 `bootstrap.yml`，通过 Eureka 服务名发现 `config` 并拉取配置。
 - 接入 6-4 及之后的 Spring Cloud Bus / WebHooks，实现配置修改后的动态刷新。

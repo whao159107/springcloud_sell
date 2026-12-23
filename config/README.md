@@ -15,23 +15,27 @@
 ```text
 config
 ├── pom.xml
+├── doc
+│   ├── ConfigServer_layered分析.md
+│   └── pic
 └── src
     ├── main
     │   ├── java
     │   │   └── com/imooc/config
     │   │       └── ConfigApplication.java   # 启动类
     │   └── resources
-    │       └── application.yml              # Config Server 与 Git 仓库配置
+    │       └── application.yml              # Config Server 与远程 Git 仓库配置
     └── test
         └── java
             └── com/imooc/config
                 └── ConfigApplicationTests.java
 ```
 
-`application.yml` 中 Git 仓库地址/账号密码按视频配置为远程 Gitee 仓库 `https://gitee.com/SpringCloud_Sell/config-repo`（视频中的凭据现已失效，需替换为可访问仓库）。仓库内配置文件约定：
+配置文件位于远程仓库 `https://github.com/whao159107/springcloud_sell.git` 的 `config-repo/` 子目录（`master` 分支），Config Server 通过 `search-paths: config-repo` 读取：
 
-- `master` 分支：`order.yml`、`order-test.yml`
-- `release` 分支：`order-dev.yml`
+- `order.yml`
+- `order-test.yml`
+- `order-dev.yml`
 
 ## 构建与运行
 
@@ -50,11 +54,23 @@ mvn spring-boot:run
 
 启动后监听 `8081` 端口，可通过以下地址验证：
 
-- `http://localhost:8081/order.yml`
+- `http://localhost:8081/order/default`
+- `http://localhost:8081/order-default.yml`
 - `http://localhost:8081/order-test.yml`
 - `http://localhost:8081/order/test`
-- `http://localhost:8081/release/order-dev.yml`
+- `http://localhost:8081/order-dev.yml`
+
+接口格式为 `/{application}/{profile}`、`/{application}-{profile}.yml` 或 `/{label}/{application}-{profile}.yml`；`/order.yml` 不是合法路由（返回 404），默认配置请用 `/order/default`。
+
+### 代理配置
+
+JGit 不读取系统代理，访问 GitHub 需在 JVM 启动参数中指定代理（端口以本机为准），IDEA 中加到运行配置的 VM options：
+
+```text
+-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=26423 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=26423
+```
 
 ## 文档
 
 - [Config Server 配置说明](docs/guide/configure-config-server.md)
+- [Config Server 分析](doc/ConfigServer_layered分析.md)
