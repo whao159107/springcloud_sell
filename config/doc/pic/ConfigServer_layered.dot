@@ -1,0 +1,28 @@
+digraph ConfigServer_layered {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.5, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    client [label="配置客户端 / curl\nGET /order.yml\nGET /order-test.yml\nGET /order/test\nGET /release/order-dev.yml", fillcolor="#e8f0fe"];
+    controller [label="Config Server HTTP 层（框架）\nEnvironmentController / ResourceController\n解析 application、profile、label", fillcolor="#d1ecf1"];
+    app [label="ConfigApplication\n@EnableConfigServer", fillcolor="#d1ecf1"];
+    repo [label="EnvironmentRepository（接口）\nMultipleJGitEnvironmentRepository（实现）", fillcolor="#d1ecf1"];
+    git [label="JGit\n访问 Git 仓库（克隆/拉取/切分支）", fillcolor="#fff3cd"];
+    files [label="config-repo 配置文件\nmaster: order.yml / order-test.yml\nrelease: order-dev.yml", fillcolor="#d4edda"];
+    result [label="Environment 对象\nname / profiles / label / propertySources", fillcolor="#d4edda"];
+    eureka [label="Eureka Server\nlocalhost:8761", shape=ellipse, fillcolor="#e8f0fe"];
+    clientapp [label="Eureka Client\nspring-cloud-starter-netflix-eureka-client", fillcolor="#d1ecf1"];
+    yml [label="application.yml\nspring.application.name=config\nspring.cloud.config.server.git.*\nserver.port=8081", fillcolor="#e2e3e5"];
+
+    client -> controller;
+    controller -> repo;
+    repo -> git -> files;
+    files -> git -> repo -> result -> controller -> client;
+
+    app -> controller [style=dashed, label="开启"];
+    repo -> yml [style=dashed, label="读取配置"];
+    eureka -> clientapp [dir=both, style=dashed, label="注册/发现"];
+    clientapp -> app [style=dashed, label="服务实例"];
+}
