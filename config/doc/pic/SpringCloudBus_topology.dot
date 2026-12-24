@@ -1,0 +1,33 @@
+digraph SpringCloudBus_topology {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.6, ranksep=0.7];
+    node [fontname="Microsoft YaHei", fontsize=13, shape=box, style="filled,rounded", penwidth=1.2, fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=10, color="#555555", penwidth=1.4];
+
+    rabbit [label="消息队列(RabbitMQ)", fillcolor="#fff3cd"];
+    remote_git [label="远端 git", fillcolor="#e8f0fe"];
+    config_server [label="config-server", fillcolor="#d1ecf1"];
+    local_git [label="本地 git", fillcolor="#e2e3e5"];
+    product [label="product", fillcolor="#d4edda"];
+    order [label="order", fillcolor="#d4edda"];
+
+    { rank=same; remote_git; config_server; product; }
+    { rank=same; local_git; order; }
+
+    // 远端仓库 → config-server（/bus-refresh 为刷新触发入口）
+    remote_git -> config_server [label="  /busrefresh\n  （视频：/bus-refresh）", color="#c0392b", fontcolor="#555555"];
+
+    // config-server ↔ 本地 git 缓存
+    config_server -> local_git [dir=both, color="#c0392b", label=" 读取/缓存"];
+
+    // config-server ↔ RabbitMQ 消息总线
+    config_server -> rabbit [dir=both, color="#e67e22", penwidth=2.0, label=" 收发事件"];
+
+    // RabbitMQ ↔ product
+    rabbit -> product [dir=both, color="#e67e22", penwidth=2.0];
+
+    // config-server → product / order（刷新广播方向，实际经 RabbitMQ 投递）
+    config_server -> product [color="#c0392b", penwidth=1.6];
+    config_server -> order [color="#c0392b", penwidth=1.6];
+}

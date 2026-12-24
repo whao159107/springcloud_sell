@@ -5,7 +5,7 @@
 ## 技术栈
 
 - Java 8
-- Spring Boot 2.4.2
+- Spring Boot 2.5.3
 - Spring Cloud 2020.0.6
 - Spring Cloud Starter Netflix Eureka Client
 - Spring Cloud Config Client（含 bootstrap starter）

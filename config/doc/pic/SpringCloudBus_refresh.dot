@@ -1,0 +1,47 @@
+digraph SpringCloudBus_refresh {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    // 颜色约定：
+    // 开始/结束：ellipse + fillcolor="#e8f0fe"
+    // 普通步骤：box + fillcolor="#e2e3e5"
+    // 判断条件：diamond + fillcolor="#fff3cd"
+    // 操作动作：box + fillcolor="#d1ecf1"
+    // 成功路径：box + fillcolor="#d4edda"
+    // 错误/异常：box + fillcolor="#f8d7da"
+    // 错误边：style=dotted, color="#999999"
+
+    start [label="客户端 / Git WebHook\nPOST /actuator/busrefresh\n（视频 Boot 2.0：/actuator/bus-refresh）", shape=ellipse, fillcolor="#e8f0fe"];
+    expose [label="config 模块 application.yml\nmanagement.endpoints.web.exposure.include\n（暴露 busrefresh 端点）", fillcolor="#e2e3e5"];
+    endpoint [label="RefreshBusEndpoint.busRefresh()\n（框架：Actuator @Endpoint(id=\"busrefresh\")）\n仅需在 config-server 暴露", fillcolor="#d1ecf1"];
+    event [label="发布 RefreshRemoteApplicationEvent\noriginService = 本实例 bus.id\ndestination = \"**\"（默认广播全部实例）", fillcolor="#d1ecf1"];
+    broker [label="Spring Cloud Bus / Binder\n发布到 RabbitMQ\nTopic Exchange：springCloudBus", fillcolor="#d1ecf1"];
+    queues [label="各实例订阅的匿名队列\nspringCloudBus.anonymous.{uuid}\nconfig / order / product 各一份", fillcolor="#e2e3e5"];
+    receive [label="各实例 RefreshListener.onApplicationEvent()\n从队列收到 RefreshRemoteApplicationEvent", fillcolor="#d1ecf1"];
+    match [label="PathServiceMatcher.isForSelf(event) ?\n按 destination 与 bus.id 匹配", shape=diamond, fillcolor="#fff3cd"];
+    ignore [label="忽略事件\nRefresh not performed,\nthe event was targeting ...", fillcolor="#f8d7da"];
+    refresh [label="ContextRefresher.refresh()", fillcolor="#d1ecf1"];
+    pull [label="addConfigFilesToEnvironment()\n重新从 Config Server 拉取\norder-dev.yml / order.yml", fillcolor="#d1ecf1"];
+    change [label="发布 EnvironmentChangeEvent\n并绑定 @ConfigurationProperties 重新绑定", fillcolor="#d1ecf1"];
+    scope [label="RefreshScope.refreshAll()\n清空 @RefreshScope Bean 缓存", fillcolor="#d1ecf1"];
+    rebuild [label="重建 @RefreshScope Bean\nEnvController（@Value env）\nGirlConfig（girl.name / girl.age）", fillcolor="#d4edda"];
+    ok [label="返回 HTTP 204\n事件已投递总线（异步刷新）", fillcolor="#d4edda"];
+    verify [label="GET /env/print\nGET /girl/print\n返回最新配置值", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> endpoint [label="POST"];
+    expose -> endpoint [style=dashed, label="暴露", color="#999999"];
+    endpoint -> event;
+    endpoint -> ok [style=dashed, label="同步返回", color="#999999"];
+    event -> broker;
+    broker -> queues [label="广播"];
+    queues -> receive;
+    receive -> match;
+    match -> ignore [label="否", style=dotted, color="#999999"];
+    match -> refresh [label="是"];
+    refresh -> pull -> change -> scope -> rebuild;
+    rebuild -> verify [style=dashed, label="稍后访问验证"];
+    ok -> verify [style=dashed];
+}

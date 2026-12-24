@@ -8,9 +8,15 @@ spring:
           uri: https://github.com/whao159107/springcloud_sell.git
           default-label: master
           search-paths: config-repo
+          timeout: 60
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
 server:
   port: 8081

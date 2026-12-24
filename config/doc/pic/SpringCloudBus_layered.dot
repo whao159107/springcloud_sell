@@ -1,0 +1,68 @@
+digraph SpringCloudBus_layered {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    subgraph cluster_entry {
+        label="入口层（config-server）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        curl [label="curl / Git WebHook\nPOST /actuator/busrefresh", fillcolor="#e8f0fe"];
+        actuator [label="Spring Boot Actuator\nWebEndpoint\n（RefreshBusEndpoint）", fillcolor="#d1ecf1"];
+        curl -> actuator;
+    }
+
+    subgraph cluster_event {
+        label="事件层（Spring Cloud Bus）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        event [label="RefreshRemoteApplicationEvent\n（继承 RemoteApplicationEvent）\noriginService / destination", fillcolor="#d1ecf1"];
+        bridge [label="BusAutoConfiguration / BusBridge\nBinder 适配", fillcolor="#d1ecf1"];
+        event -> bridge;
+    }
+
+    subgraph cluster_transport {
+        label="传输层（RabbitMQ）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        exchange [label="Topic Exchange：springCloudBus", fillcolor="#fff3cd"];
+        qconfig [label="config 匿名队列", fillcolor="#e2e3e5"];
+        qorder [label="order 匿名队列", fillcolor="#e2e3e5"];
+        qproduct [label="product 匿名队列", fillcolor="#e2e3e5"];
+        exchange -> qconfig;
+        exchange -> qorder;
+        exchange -> qproduct;
+    }
+
+    subgraph cluster_refresh {
+        label="刷新层（各客户端实例）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        listener [label="RefreshListener\nPathServiceMatcher.isForSelf()", fillcolor="#d1ecf1"];
+        refresher [label="ContextRefresher.refresh()\n拉取 Config Server + RefreshScope.refreshAll()", fillcolor="#d1ecf1"];
+        event2 [label="EnvironmentChangeEvent\n@ConfigurationProperties 重绑定", fillcolor="#d1ecf1"];
+        listener -> refresher -> event2;
+    }
+
+    subgraph cluster_app {
+        label="应用层（order/server 等客户端）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        controller [label="Controller 层\nEnvController /env/print\nGirlController /girl/print", fillcolor="#d4edda"];
+        configbean [label="配置属性层\nGirlConfig\n@ConfigurationProperties(\"girl\")\n@RefreshScope", fillcolor="#d4edda"];
+        yml [label="config-repo/order-dev.yml\nenv / girl.name / girl.age\n（远程 Git 仓库）", fillcolor="#d1ecf1"];
+        cs [label="config-server\nEnvironmentRepository\n读取远程 Git", fillcolor="#d1ecf1"];
+        controller -> configbean [style=dashed, label="注入"];
+        cs -> yml [style=dashed, label="读取"];
+    }
+
+    eureka [label="Eureka Server\nlocalhost:8761\n（服务发现）", shape=ellipse, fillcolor="#e8f0fe"];
+
+    actuator -> event;
+    bridge -> exchange;
+    qconfig -> listener [label="config 自身也刷新"];
+    qorder -> listener [label="order 刷新"];
+    qproduct -> listener [label="product（若接入）"];
+    refresher -> cs [style=dashed, label="重新拉取配置"];
+    event2 -> configbean [style=dashed, label="重绑定/重建"];
+    refresher -> controller [style=dashed, label="重建 @RefreshScope Bean"];
+    eureka -> cs [style=dashed, dir=both, label="注册/发现"];
+    eureka -> controller [style=dashed, dir=both, label="注册/发现"];
+}

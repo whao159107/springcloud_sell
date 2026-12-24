@@ -54,7 +54,7 @@ order/
 
 文件：`order/pom.xml`
 
-- 继承 `spring-boot-starter-parent:2.4.2`；
+- 继承 `spring-boot-starter-parent:2.5.3`；
 - 通过 `dependencyManagement` 导入 `spring-cloud-dependencies:2020.0.6`；
 - Java 版本 `1.8`，编码 `UTF-8`；
 - `<modules>` 依次声明 `client`、`common`、`server`；

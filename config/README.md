@@ -73,4 +73,6 @@ JGit 不读取系统代理，访问 GitHub 需在 JVM 启动参数中指定代�
 ## 文档
 
 - [Config Server 配置说明](docs/guide/configure-config-server.md)
+- [Spring Cloud Bus 配置动态刷新实操](docs/guide/spring-cloud-bus.md)
 - [Config Server 分析](doc/ConfigServer_layered分析.md)
+- [Spring Cloud Bus 配置动态刷新分析](doc/SpringCloudBus配置动态刷新分析.md)
