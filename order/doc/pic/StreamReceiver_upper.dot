@@ -1,0 +1,17 @@
+digraph StreamReceiver_upper {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="GET /sendMessage\nSendMessageController.process()", shape=ellipse, fillcolor="#e8f0fe"];
+    builder [label="MessageBuilder.withPayload(\"now \" + new Date())\nstreamClient.output().send(message)", fillcolor="#d1ecf1"];
+    binder [label="Spring Cloud Stream Binder\n绑定 myMessage（output）", fillcolor="#d1ecf1"];
+    queue [label="RabbitMQ Queue: myMessage.order\ngroup = order", fillcolor="#fff3cd"];
+    input [label="StreamClient.input()\n@Input(\"myMessage\")", fillcolor="#d1ecf1"];
+    recv [label="StreamReceiver.process(Object message)\n@StreamListener(INPUT)", fillcolor="#d4edda"];
+    end [label="log.info(\"StreamReceiver: {}\")\nHTTP 200 返回", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> builder -> binder -> queue -> input -> recv -> end;
+}

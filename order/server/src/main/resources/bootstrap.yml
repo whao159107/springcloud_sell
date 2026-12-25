@@ -8,6 +8,10 @@ spring:
         enabled: true
         service-id: config
       profile: dev
+    stream:
+      bindings:
+        myMessage:
+          group: order
   rabbitmq:
     host: localhost
     port: 5672
