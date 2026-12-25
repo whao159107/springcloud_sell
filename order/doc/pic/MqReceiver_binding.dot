@@ -1,0 +1,20 @@
+digraph MqReceiver_binding {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    sender [label="MqSenderTest.sendOrder()\nconvertAndSend(\"myOrder\", \"computer\", msg)", fillcolor="#d1ecf1"];
+    exchange [label="Exchange: myOrder\ntype = direct", shape=diamond, fillcolor="#fff3cd"];
+    q_computer [label="Queue: computerOrder\nbinding key = computer", fillcolor="#e2e3e5"];
+    q_fruit [label="Queue: fruitOrder\nbinding key = fruit", fillcolor="#e2e3e5"];
+    recv_computer [label="MqReceiver.processComputer()\nlog.info(\"processComputer: {}\")", fillcolor="#d4edda"];
+    recv_fruit [label="MqReceiver.processFruit()\nlog.info(\"processFruit: {}\")", fillcolor="#d4edda"];
+
+    sender -> exchange [label="routingKey = computer"];
+    exchange -> q_computer [label="匹配 computer"];
+    exchange -> q_fruit [label="仅 routingKey = fruit 时", style=dashed];
+    q_computer -> recv_computer;
+    q_fruit -> recv_fruit;
+}
