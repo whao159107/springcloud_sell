@@ -13,8 +13,13 @@ public interface StreamClient {
 
     String INPUT = "myMessage";
 
+    String INPUT2 = "myMessage2";
+
     @Input(StreamClient.INPUT)
     SubscribableChannel input();
+
+    @Input(StreamClient.INPUT2)
+    SubscribableChannel input2();
 
     @Output(StreamClient.INPUT)
     MessageChannel output();

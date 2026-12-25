@@ -1,0 +1,21 @@
+digraph StreamReceiver_sendTo {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="GET /sendMessage\nSendMessageController.process()", shape=ellipse, fillcolor="#e8f0fe"];
+    send [label="OrderDTO(orderId=123456)\nstreamClient.output().send()\ncontent-type=application/json", fillcolor="#d1ecf1"];
+    q1 [label="RabbitMQ Queue: myMessage.order\ngroup=order", fillcolor="#fff3cd"];
+    process [label="StreamReceiver.process(OrderDTO)\n@StreamListener(INPUT)\n@SendTo(INPUT2)", fillcolor="#d4edda"];
+    log1 [label="log.info(\"StreamReceiver: {}\")", fillcolor="#e2e3e5"];
+    sendto [label="@SendTo 返回值 \"received.\" → myMessage2", fillcolor="#d1ecf1"];
+    q2 [label="myMessage2 通道/匿名队列", fillcolor="#fff3cd"];
+    process2 [label="StreamReceiver.process2(String)\nlog.info(\"StreamReceiver2: {}\")", fillcolor="#d4edda"];
+    end [label="消息链路完成\nHTTP 200 返回", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> send -> q1 -> process;
+    process -> log1 [style=dashed];
+    process -> sendto -> q2 -> process2 -> end;
+}
