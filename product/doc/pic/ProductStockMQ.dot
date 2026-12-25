@@ -1,0 +1,38 @@
+digraph ProductStockMQ {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP POST /product/decreaseStock\n[{productId, productQuantity}]", shape=ellipse, fillcolor="#e8f0fe"];
+    controller [label="ProductController.decreaseStock()\nproductService.decreaseStock(list)", fillcolor="#d1ecf1"];
+    service [label="ProductServiceImpl.decreaseStock()\n调用 decreaseStockProcess()", fillcolor="#d1ecf1"];
+    tx [label="decreaseStockProcess()\n@Transactional（类内自调用，代理不生效）", fillcolor="#fff3cd"];
+    loop [label="遍历 DecreaseStockInput", fillcolor="#d1ecf1"];
+    find [label="productInfoRepository.findById(productId)", fillcolor="#d1ecf1"];
+    exists [label="商品存在？", shape=diamond, fillcolor="#fff3cd"];
+    not_exist [label="抛 ProductException\nPRODUCT_NOT_EXIST", fillcolor="#f8d7da"];
+    enough [label="库存足够？\nstock - quantity >= 0", shape=diamond, fillcolor="#fff3cd"];
+    stock_err [label="抛 ProductException\nPRODUCT_STOCK_ERROR", fillcolor="#f8d7da"];
+    save [label="productInfo.setProductStock(result)\nproductInfoRepository.save(productInfo)\n加入 productInfoList", fillcolor="#d1ecf1"];
+    more [label="还有下一项？", shape=diamond, fillcolor="#fff3cd"];
+    convert [label="productInfoList → List<ProductInfoOutput>\nBeanUtils.copyProperties", fillcolor="#d1ecf1"];
+    json [label="JsonUtil.toJson(list)", fillcolor="#d1ecf1"];
+    send [label="amqpTemplate.convertAndSend(\"productInfo\", json)", fillcolor="#d1ecf1"];
+    mq [label="RabbitMQ Queue: productInfo", fillcolor="#fff3cd"];
+    order [label="order：ProductInfoReceiver.process()\n解析 List<ProductInfoOutput>", fillcolor="#d4edda"];
+    redis [label="Redis：product_stock_<productId>\n= productStock", fillcolor="#d4edda"];
+    end [label="接口返回（void，200）", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> controller -> service -> tx -> loop -> find -> exists;
+    exists -> not_exist [label="否", style=dotted, color="#999999"];
+    exists -> enough [label="是"];
+    enough -> stock_err [label="否", style=dotted, color="#999999"];
+    enough -> save [label="是"];
+    save -> more;
+    more -> loop [label="是", style=dashed];
+    more -> convert [label="否"];
+    convert -> json -> send -> mq -> order -> redis [label="异步"];
+    send -> end [style=dashed, label="同步返回"];
+}

@@ -9,6 +9,9 @@
 - Spring Cloud 2020.0.6
 - Spring Cloud Starter Netflix Eureka Client
 - Spring Cloud Config Client（含 bootstrap starter）
+- Spring Cloud Starter Stream Rabbit（Spring Cloud Stream + RabbitMQ Binder）
+- Spring Boot Starter AMQP（RabbitMQ）
+- Spring Boot Starter Data Redis
 - Spring Boot Starter Web
 - Spring Boot Starter Data JPA
 - MySQL Connector/J
@@ -84,3 +87,5 @@ mvn clean package
 - [ClientController.getProductList 函数分析](doc/ClientController_getProductList分析.md)
 - [ClientController.productDecreaseStock 函数分析](doc/ClientController_productDecreaseStock分析.md)
 - [OrderServiceImpl.create 函数分析](doc/OrderServiceImpl_create分析.md)
+- [RabbitMQ 与 Spring Cloud Stream 使用说明](docs/guide/use-rabbitmq-and-stream.md)
+- [Order 消息与异步配置刷新分析](doc/OrderMessageFlow分析.md)

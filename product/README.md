@@ -5,9 +5,11 @@
 ## 技术栈
 
 - Java 8
-- Spring Boot 2.4.2
+- Spring Boot 2.5.3
 - Spring Cloud 2020.0.6
 - Spring Cloud Starter Netflix Eureka Client
+- Spring Cloud Config Client（含 bootstrap starter）
+- Spring Boot Starter AMQP（RabbitMQ）
 - Spring Boot Starter Web
 
 ## 项目结构
@@ -61,3 +63,5 @@ mvn spring-boot:run
 
 - [product 商品服务 API 文档（含 Postman 示例）](docs/product-api.md)
 - [ResultVOUtil 响应结果工具类说明](docs/result-voutil.md)
+- [Product 接入 Config Client 与 MQ 发送说明](docs/guide/use-config-client-mq.md)
+- [Product 扣库存与消息发送分析](doc/ProductStockMessage分析.md)
