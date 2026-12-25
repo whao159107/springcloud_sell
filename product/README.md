@@ -63,5 +63,7 @@ mvn spring-boot:run
 
 - [product 商品服务 API 文档（含 Postman 示例）](docs/product-api.md)
 - [ResultVOUtil 响应结果工具类说明](docs/result-voutil.md)
+- [Product 接入 Config Client 与 MQ 发送（上）](docs/guide/config-client-mq-upper.md)
+- [Product 扣库存与 MQ 发送（上）分析](doc/ProductStockMQ_upper分析.md)
 - [Product 接入 Config Client 与 MQ 发送说明](docs/guide/use-config-client-mq.md)
 - [Product 扣库存与消息发送分析](doc/ProductStockMessage分析.md)

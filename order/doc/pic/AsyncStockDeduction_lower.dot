@@ -1,0 +1,22 @@
+digraph AsyncStockDeduction_lower {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="OrderServiceImpl.create(OrderDTO)", shape=ellipse, fillcolor="#e8f0fe"];
+    gen [label="KeyUtil.genUniqueKey()\n生成 orderId", fillcolor="#d1ecf1"];
+    query [label="productClient.listForOrder()\n查询商品信息（sync）", fillcolor="#d1ecf1"];
+    detail [label="计算总价\nBeanUtils.copyProperties\norderDetailRepository.save()", fillcolor="#d1ecf1"];
+    stock [label="//扣库存（改造点）\n现状：productClient.decreaseStock() 同步\n目标：Redis 预扣 + 发订单创建消息", fillcolor="#fff3cd"];
+    master [label="orderMasterRepository.save(orderMaster)", fillcolor="#d1ecf1"];
+    err [label="异常/失败 → 回滚 Redis 预扣\n（改造后需补偿）", fillcolor="#f8d7da"];
+    end [label="返回 OrderDTO", shape=ellipse, fillcolor="#e8f0fe"];
+    mq [label="MQ Order Created\n→ product 消费扣 DB\n→ productInfo → Redis", fillcolor="#d4edda"];
+
+    start -> gen -> query -> detail -> stock -> master -> end;
+    stock -> err [label="失败", style=dotted, color="#999999"];
+    stock -> mq [label="异步（目标）", style=dashed];
+    detail -> err [style=dotted, label="入库失败"];
+}
