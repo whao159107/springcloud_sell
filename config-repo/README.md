@@ -11,4 +11,5 @@ Config Server 使用的配置文件目录，存放各微服务按环境拆分的
 |---|---|
 | `order.yml` | `order` 服务默认配置 |
 | `order-test.yml` | `order` 服务 `test` 环境配置（带 `env: test`） |
-| `order-dev.yml` | `order` 服务 `dev` 环境配置（带 `env: dev`、`label: release`） |
+| `order-dev.yml` | `order` 服务 `dev` 环境配置（带 `env: dev`、`label: release`、`girl`、`rabbitmq`） |
+| `product-dev.yml` | `product` 服务 `dev` 环境配置（数据源、JPA、RabbitMQ、Eureka） |
