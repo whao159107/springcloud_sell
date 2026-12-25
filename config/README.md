@@ -31,7 +31,7 @@ config
                 └── ConfigApplicationTests.java
 ```
 
-配置文件位于远程仓库 `https://github.com/whao159107/springcloud_sell.git` 的 `config-repo/` 子目录（`master` 分支），Config Server 通过 `search-paths: config-repo` 读取：
+配置文件位于 Gitee 公开仓库 `https://gitee.com/wubey/springcloudmuke_repo.git` 的根目录（`master` 分支）：
 
 - `order.yml`
 - `order-test.yml`
@@ -62,9 +62,9 @@ mvn spring-boot:run
 
 接口格式为 `/{application}/{profile}`、`/{application}-{profile}.yml` 或 `/{label}/{application}-{profile}.yml`；`/order.yml` 不是合法路由（返回 404），默认配置请用 `/order/default`。
 
-### 代理配置
+### 配置仓库说明
 
-JGit 不读取系统代理，访问 GitHub 需在 JVM 启动参数中指定代理（端口以本机为准），IDEA 中加到运行配置的 VM options：
+当前配置仓库已迁移到 Gitee 公开仓库，无需配置账号密码，也无需 JGit 代理参数。若改用需要代理的远程仓库（如 GitHub），可在 JVM 启动参数中添加：
 
 ```text
 -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=26423 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=26423
@@ -73,4 +73,5 @@ JGit 不读取系统代理，访问 GitHub 需在 JVM 启动参数中指定代�
 ## 文档
 
 - [Config Server 配置说明](docs/guide/configure-config-server.md)
+- [配置仓库迁移至 Gitee 说明](docs/guide/switch-config-repo-to-gitee.md)
 - [Config Server 分析](doc/ConfigServer_layered分析.md)
