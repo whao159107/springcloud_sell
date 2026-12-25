@@ -1,0 +1,16 @@
+digraph MqReceiver_process {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="MqSenderTest.send()\nAmqpTemplate.convertAndSend(\"myQueue\", \"now: \" + new Date())", fillcolor="#d1ecf1"];
+    exchange [label="RabbitMQ 默认交换机（direct）\nroutingKey = myQueue", shape=diamond, fillcolor="#fff3cd"];
+    queue [label="Queue: myQueue\n（@Queue 自动声明，durable=true）", fillcolor="#e2e3e5"];
+    listener [label="Spring AMQP 监听容器\n@RabbitListener(queuesToDeclare = @Queue(\"myQueue\"))", fillcolor="#d1ecf1"];
+    process [label="MqReceiver.process(String message)\nlog.info(\"MqReceiver: {}\", message)", fillcolor="#d4edda"];
+    end [label="消息被消费（自动 ack）\norder 日志输出", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> exchange -> queue -> listener -> process -> end;
+}
