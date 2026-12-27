@@ -1,0 +1,18 @@
+digraph ServiceTracing_upper_span {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    client [label="客户端请求", shape=ellipse, fillcolor="#e8f0fe"];
+    order [label="order 服务\nTrace: traceId=3f1a\nSpan: spanId=9c8d (root)\n上报 Zipkin", fillcolor="#d1ecf1"];
+    product [label="product 服务\nTrace: traceId=3f1a\nSpan: spanId=7e6f\nparentSpanId=9c8d", fillcolor="#d4edda"];
+    zipkin [label="Zipkin Server :9411\nCollector → Storage → API/UI", fillcolor="#fff3cd"];
+
+    client -> order [label="HTTP"];
+    order -> product [label="Feign/RestTemplate\n携带 B3 追踪请求头"];
+    order -> zipkin [label="上报 Span（start/end）", style=dotted, color="#999999"];
+    product -> zipkin [label="上报子 Span", style=dotted, color="#999999"];
+    zipkin -> client [label="Zipkin UI 按 traceId 查询链路", style=dotted, color="#999999"];
+}
