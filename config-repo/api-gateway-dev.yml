@@ -1,0 +1,20 @@
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: myProduct
+          uri: lb://product
+          predicates:
+            - Path=/myProduct/**
+          filters:
+            - StripPrefix=1
+        - id: product
+          uri: lb://product
+          predicates:
+            - Path=/product/**
+          filters:
+            - StripPrefix=1
+gateway:
+  ignored-patterns:
+    - /product/product/listForOrder
+    - /myProduct/product/listForOrder

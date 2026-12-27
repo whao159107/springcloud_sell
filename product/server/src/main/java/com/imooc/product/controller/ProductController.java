@@ -10,6 +10,8 @@ import com.imooc.product.dataobject.ProductInfo;
 import com.imooc.product.service.CategoryService;
 import com.imooc.product.service.ProductService;
 import com.imooc.product.utils.ResultVOUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -29,6 +33,8 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/product")
 public class ProductController {
+
+    private static final Logger log = LoggerFactory.getLogger(ProductController.class);
 
     @Autowired
     private ProductService productService;
@@ -43,7 +49,15 @@ public class ProductController {
      * 4. 构造数据
      */
     @GetMapping("/list")
-    public ResultVO<ProductVO> list() {
+    public ResultVO<ProductVO> list(HttpServletRequest request) {
+        // 8-3：验证 Cookie 是否经网关透传（Spring Cloud Gateway 默认转发全部请求头）
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                log.info("收到 Cookie：{}={}", cookie.getName(), cookie.getValue());
+            }
+        }
+
         // 1. 查询所有在架的商品
         List<ProductInfo> productInfoList = productService.findUpAll();
 
