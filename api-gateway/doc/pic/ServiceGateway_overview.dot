@@ -1,0 +1,31 @@
+digraph ServiceGateway_overview {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    subgraph cluster_no {
+        label="无网关：客户端直连各微服务";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        c0 [label="浏览器 / App", shape=ellipse, fillcolor="#e8f0fe"];
+        p0 [label="product:8080", fillcolor="#d1ecf1"];
+        o0 [label="order:8082", fillcolor="#d1ecf1"];
+        g0 [label="config:8081", fillcolor="#d1ecf1"];
+        c0 -> p0;
+        c0 -> o0;
+        c0 -> g0;
+    }
+
+    subgraph cluster_yes {
+        label="有网关：统一入口";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        c1 [label="浏览器 / App", shape=ellipse, fillcolor="#e8f0fe"];
+        gw [label="api-gateway:9000\n（路由 + 过滤器）", fillcolor="#fff3cd"];
+        p1 [label="product:8080", fillcolor="#d1ecf1"];
+        o1 [label="order:8082", fillcolor="#d1ecf1"];
+        c1 -> gw [label="所有请求"];
+        gw -> p1 [label="路由转发"];
+        gw -> o1 [label="路由转发"];
+    }
+}
