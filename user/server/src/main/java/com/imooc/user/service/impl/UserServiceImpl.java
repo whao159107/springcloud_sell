@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * 用户服务实现（9-3 先建立骨架，具体查询在 9-4 实现）。
+ * 用户服务实现。
  */
 @Service
 public class UserServiceImpl implements UserService {
@@ -20,6 +20,6 @@ public class UserServiceImpl implements UserService {
      */
     @Override
     public UserInfo findByOpenid(String openid) {
-        return null;
+        return userInfoRepository.findByOpenid(openid);
     }
 }

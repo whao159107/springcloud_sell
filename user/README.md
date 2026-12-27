@@ -56,3 +56,4 @@ mvn -DskipTests compile
 ## 文档
 
 - [Zuul 鉴权和添加用户服务](../api-gateway/docs/guide/zuul-auth-and-user-service.md)
+- [模拟买家卖家登录功能实现（上）](docs/guide/buyer-seller-login-upper.md) / [LoginController.buyer 函数分析](doc/LoginController_buyer分析.md)

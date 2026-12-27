@@ -1,0 +1,23 @@
+digraph LoginController_buyer_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="buyer(openid, response)", shape=ellipse, fillcolor="#e8f0fe"];
+    find [label="userService.findByOpenid(openid)", fillcolor="#d1ecf1"];
+    c1 [label="userInfo == null？", shape=diamond, fillcolor="#fff3cd"];
+    e1 [label="返回 LOGIN_FAIL\ncode=1 登录失败", fillcolor="#f8d7da"];
+    c2 [label="role == BUYER(1)？", shape=diamond, fillcolor="#fff3cd"];
+    e2 [label="返回 ROLE_ERROR\ncode=2 角色权限有误", fillcolor="#f8d7da"];
+    cookie [label="CookieUtil.set(response, openid,\nopenid, 7200)", fillcolor="#d4edda"];
+    ok [label="返回 ResultVOUtil.success()\ncode=0 成功", shape=ellipse, fillcolor="#d4edda"];
+
+    start -> find -> c1;
+    c1 -> e1 [label="是"];
+    c1 -> c2 [label="否"];
+    c2 -> e2 [label="否"];
+    c2 -> cookie [label="是"];
+    cookie -> ok;
+}

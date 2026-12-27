@@ -1,0 +1,20 @@
+digraph LoginController_buyer_layered {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    req [label="GET /login/buyer?openid=abc", shape=ellipse, fillcolor="#e8f0fe"];
+    ctrl [label="LoginController.buyer\n（Controller 层，32-50 行）", fillcolor="#d1ecf1"];
+    svc [label="UserService.findByOpenid\n（Service 接口）", fillcolor="#d1ecf1"];
+    impl [label="UserServiceImpl.findByOpenid\n（@Service 实现，21-24 行）", fillcolor="#d1ecf1"];
+    repo [label="UserInfoRepository.findByOpenid\n（JPA 派生查询 where openid = ?）", fillcolor="#d1ecf1"];
+    entity [label="UserInfo 实体\nuser_info 表", fillcolor="#e2e3e5"];
+    db [label="MySQL SpringCloud_Sell", shape=cylinder, fillcolor="#e2e3e5"];
+    resp [label="返回 ResultVO\nSet-Cookie: openid=abc", shape=ellipse, fillcolor="#d4edda"];
+
+    req -> ctrl -> svc -> impl -> repo -> entity -> db;
+    impl -> ctrl [label="UserInfo / null", style=dotted, color="#999999"];
+    ctrl -> resp [label="写 Cookie 并返回成功", fillcolor="#d4edda"];
+}
