@@ -31,6 +31,11 @@ public class ProductInfoReceiver {
         List<ProductInfoOutput> productInfoOutputList = (List<ProductInfoOutput>) JsonUtil.fromJson(message,
                 new TypeReference<List<ProductInfoOutput>>() {
                 });
+        // JSON 解析失败（如旧格式的单对象消息）时 JsonUtil 返回 null，直接丢弃，避免 NPE 触发消息无限重投
+        if (productInfoOutputList == null) {
+            log.warn("从队列【{}】接收到无法解析的消息，已丢弃：{}", "productInfo", message);
+            return;
+        }
         log.info("从队列【{}】接收到消息：{}", "productInfo", productInfoOutputList);
 
         //存储到redis中

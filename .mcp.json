@@ -1,0 +1,40 @@
+{
+  "mcpServers": {
+    "mysql-springcloud-sell": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@benborla29/mcp-server-mysql"
+      ],
+      "env": {
+        "MYSQL_HOST": "localhost",
+        "MYSQL_PORT": "3306",
+        "MYSQL_USER": "root",
+        "MYSQL_PASS": "123456",
+        "MYSQL_DB": "springcloud_sell",
+        "ENABLE_LOGGING": "true"
+      }
+    },
+    "redis-springcloud-sell": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "-p",
+        "@modelcontextprotocol/server-redis",
+        "-p",
+        "zod@3",
+        "mcp-server-redis",
+        "redis://:123456@127.0.0.1:6379"
+      ],
+      "env": {
+        "REDIS_URL": "redis://:123456@127.0.0.1:6379"
+      }
+    }
+  }
+}
