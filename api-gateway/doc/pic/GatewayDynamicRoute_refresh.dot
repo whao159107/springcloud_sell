@@ -1,0 +1,27 @@
+digraph GatewayDynamicRoute_refresh {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    cfg [label="config-repo/api-gateway-dev.yml\n修改 routes / gateway.ignored-patterns\n（需同步到远程配置仓库）", fillcolor="#d1ecf1"];
+    busrefresh [label="配置中心 config:8081\nPOST /actuator/busrefresh", fillcolor="#d1ecf1"];
+    mq [label="RabbitMQ\ntopic: springCloudBus", fillcolor="#fff3cd"];
+    event [label="api-gateway 收到\nRefreshRemoteApplicationEvent", fillcolor="#d1ecf1"];
+    refresher [label="ContextRefresher.refresh()", fillcolor="#d1ecf1"];
+    env [label="EnvironmentChangeEvent\nConfigurationPropertiesRebinder\n重绑 GatewayProperties / gateway.*", fillcolor="#e2e3e5"];
+    scope [label="RefreshScopeRefreshedEvent\nIgnoredPathProperties 重建", fillcolor="#e2e3e5"];
+    listener [label="RouteRefreshListener\n发布 RefreshRoutesEvent", fillcolor="#d1ecf1"];
+    cache [label="CachingRouteLocator\n重建路由缓存", fillcolor="#d1ecf1"];
+    done [label="新路由 / 新忽略规则生效\n无需重启", fillcolor="#d4edda"];
+    manual [label="POST /actuator/gateway/refresh\n（仅清路由缓存）", fillcolor="#e2e3e5"];
+
+    cfg -> busrefresh -> mq -> event -> refresher;
+    refresher -> env;
+    refresher -> scope;
+    env -> listener;
+    scope -> listener;
+    listener -> cache -> done;
+    manual -> cache [label="手动触发", style=dotted, color="#999999"];
+}

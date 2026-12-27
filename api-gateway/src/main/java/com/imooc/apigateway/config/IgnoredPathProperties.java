@@ -1,8 +1,5 @@
 package com.imooc.apigateway.config;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,10 +7,9 @@ import java.util.List;
  * 网关忽略路径配置（对应课程中的 zuul.ignored-patterns）。
  *
  * <p>Spring Cloud Gateway 没有 Zuul 的 ignored-patterns 配置项，
- * 这里通过自定义属性 + 全局过滤器实现等价能力。</p>
+ * 这里通过自定义属性 + 全局过滤器实现等价能力；
+ * Bean 由 {@link GatewayConfig} 以 {@code @RefreshScope} 方式注册，支持动态刷新。</p>
  */
-@Component
-@ConfigurationProperties(prefix = "gateway")
 public class IgnoredPathProperties {
 
     /**

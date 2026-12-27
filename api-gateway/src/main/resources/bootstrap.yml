@@ -8,24 +8,11 @@ spring:
         enabled: true
         service-id: config
       profile: dev
-    gateway:
-      routes:
-        - id: myProduct
-          uri: lb://product
-          predicates:
-            - Path=/myProduct/**
-          filters:
-            - StripPrefix=1
-        - id: product
-          uri: lb://product
-          predicates:
-            - Path=/product/**
-          filters:
-            - StripPrefix=1
-gateway:
-  ignored-patterns:
-    - /product/product/listForOrder
-    - /myProduct/product/listForOrder
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
 eureka:
   client:
     service-url:

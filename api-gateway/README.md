@@ -10,6 +10,7 @@
 - Spring Cloud Starter Gateway（Spring Cloud Gateway 3.0.x，WebFlux + Netty）
 - Spring Cloud Starter Netflix Eureka Client
 - Spring Cloud Config Client（含 bootstrap starter）
+- Spring Cloud Starter Bus AMQP（RabbitMQ，用于配置动态刷新）
 - Spring Boot Starter Actuator
 
 > 说明：课程第 8 章网关使用 Netflix Zuul；Spring Cloud 2020.0.6 已移除 Zuul，本项目使用官方继任者 Spring Cloud Gateway 实现，概念对照见文档。
@@ -45,11 +46,16 @@ mvn spring-boot:run
 
 ## 路由说明
 
+路由与忽略规则自 8-3 起由配置中心下发，定义在 `config-repo/api-gateway-dev.yml`（需同步到配置中心远程仓库 `springcloudmuke_repo`）：
+
 - `/myProduct/**` → `lb://product`，`StripPrefix=1`（`/myProduct/product/list` → product `/product/list`）；
 - `/product/**` → `lb://product`，`StripPrefix=1`；
-- `gateway.ignored-patterns` 中的路径（`/myProduct/product/listForOrder`、`/product/product/listForOrder`）由 `IgnoredPathFilter` 直接返回 404。
+- `gateway.ignored-patterns` 中的路径（`/myProduct/product/listForOrder`、`/product/product/listForOrder`）由 `IgnoredPathFilter` 直接返回 404；
+- 配置刷新：`POST http://localhost:8081/actuator/busrefresh`（配置中心广播，经 RabbitMQ），网关侧 `GatewayConfig` 中 `@RefreshScope` 的 `IgnoredPathProperties` 重建，`GatewayProperties` 重绑并由 `RouteRefreshListener` 触发路由缓存刷新；也可 `POST http://localhost:9000/actuator/gateway/refresh` 手动清路由缓存。
+- Cookie / Authorization 等请求头默认透传（与 Zuul 默认剥离敏感头相反），需要剥离时可在路由 `filters` 增加 `RemoveRequestHeader`。
 
 ## 文档
 
 - [服务网关和 Zuul](docs/guide/service-gateway-and-zuul.md) / [服务网关与 Zuul 理论分析](doc/ServiceGatewayAndZuul理论分析.md)
 - [Zuul：路由转发、排除和自定义](docs/guide/zuul-routing-exclude-custom.md) / [网关路由转发分析](doc/GatewayRoute分析.md)
+- [Zuul：Cookie 和动态路由](docs/guide/zuul-cookie-dynamic-route.md) / [网关 Cookie 与动态路由分析](doc/GatewayCookieDynamicRoute分析.md)
