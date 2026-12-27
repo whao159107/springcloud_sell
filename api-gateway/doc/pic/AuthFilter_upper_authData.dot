@@ -1,0 +1,19 @@
+digraph AuthFilter_upper_authData {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    login [label="user 服务 LoginController\n/login/buyer、/login/seller", fillcolor="#d1ecf1"];
+    cookie [label="浏览器 Cookie\nopenid=abc\ntoken=UUID", fillcolor="#fff3cd"];
+    redis [label="Redis\ntoken_{UUID} = openid\nTTL 7200s", fillcolor="#fff3cd"];
+    filter [label="api-gateway AuthFilter", fillcolor="#d1ecf1"];
+    order [label="order 服务\nPOST /order/create\nPOST /order/finish", fillcolor="#d4edda"];
+
+    login -> cookie [label="Set-Cookie"];
+    login -> redis [label="SET token_{UUID} openid"];
+    cookie -> filter [label="请求携带 Cookie"];
+    filter -> redis [label="/order/finish 时\nGET token_{token}"];
+    filter -> order [label="/order/create 查 openid\n/order/finish 查 token+Redis 通过"];
+}
