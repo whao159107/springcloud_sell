@@ -1,0 +1,26 @@
+digraph AuthFilter_lower_sessionVsOAuth {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    subgraph cluster_session {
+        label="分布式 Session（本项目模拟登录思路）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        s1 [label="登录成功 → 生成 Session ID / token", fillcolor="#d1ecf1"];
+        s2 [label="Redis 保存 token_{UUID} = openid", fillcolor="#fff3cd"];
+        s3 [label="Cookie 携带 openid / token", fillcolor="#d1ecf1"];
+        s4 [label="网关 AuthFilter 查 Cookie + Redis", fillcolor="#d4edda"];
+        s1 -> s2 -> s3 -> s4;
+    }
+
+    subgraph cluster_oauth {
+        label="OAuth2 / Token（标准方案）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        o1 [label="授权服务器颁发 Token（如 JWT）", fillcolor="#d1ecf1"];
+        o2 [label="客户端携带 Authorization: Bearer", fillcolor="#d1ecf1"];
+        o3 [label="网关/资源服务验签或校验 Token", fillcolor="#d4edda"];
+        o1 -> o2 -> o3;
+    }
+}
