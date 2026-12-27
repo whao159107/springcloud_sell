@@ -1,0 +1,22 @@
+digraph RateLimit_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP 请求\n/myProduct/product/list?token=abc", shape=ellipse, fillcolor="#e8f0fe"];
+    ignored [label="IgnoredPathFilter\norder = HIGHEST_PRECEDENCE", fillcolor="#fff3cd"];
+    token [label="TokenFilter\norder = HIGHEST_PRECEDENCE + 10", fillcolor="#fff3cd"];
+    rate [label="RateLimitFilter\norder = HIGHEST_PRECEDENCE + 20", fillcolor="#fff3cd"];
+    check [label="RATE_LIMITER.tryAcquire()\n（100 令牌/秒）", shape=diamond, fillcolor="#fff3cd"];
+    reject [label="throw RateLimitException\n→ 500 响应", fillcolor="#f8d7da"];
+    pass [label="chain.filter(exchange)", fillcolor="#d4edda"];
+    route [label="StripPrefix=1 → lb://product\nNettyRoutingFilter → product", fillcolor="#d1ecf1"];
+    resp [label="HTTP 响应", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> ignored -> token -> rate -> check;
+    check -> pass [label="获取到令牌"];
+    check -> reject [label="无令牌"];
+    pass -> route -> resp;
+}
