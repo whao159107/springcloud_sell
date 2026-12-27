@@ -1,0 +1,18 @@
+digraph RateLimit_tokenBucket {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    producer [label="令牌生成器\n每秒 100 个令牌", fillcolor="#d1ecf1"];
+    bucket [label="令牌桶\n容量 100（RateLimiter.create(100)）", fillcolor="#fff3cd"];
+    req [label="请求进入 RateLimitFilter\ntryAcquire() 取 1 个令牌", fillcolor="#e2e3e5"];
+    ok [label="取到令牌 → 转发下游", fillcolor="#d4edda"];
+    fail [label="无令牌 → RateLimitException", fillcolor="#f8d7da"];
+
+    producer -> bucket [label="匀速放入"];
+    req -> bucket [label="尝试获取"];
+    bucket -> ok [label="有令牌"];
+    bucket -> fail [label="无令牌"];
+}
