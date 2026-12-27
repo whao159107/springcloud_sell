@@ -63,3 +63,4 @@ mvn spring-boot:run
 - [Zuul：Pre 和 Post 过滤器](docs/guide/zuul-pre-post-filter.md) / [网关 Pre 和 Post 过滤器分析](doc/PrePostFilter分析.md)
 - [Zuul：限流](docs/guide/zuul-rate-limit.md) / [网关限流分析](doc/RateLimit分析.md)
 - [Zuul 鉴权和添加用户服务](docs/guide/zuul-auth-and-user-service.md) / [网关鉴权与用户服务分析](doc/AuthAndUserService分析.md)
+- [完成权限校验（上）](docs/guide/zuul-auth-check-upper.md) / [AuthFilter 权限校验（上）分析](doc/AuthFilter_upper分析.md)

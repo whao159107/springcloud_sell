@@ -1,0 +1,32 @@
+digraph AuthFilter_upper_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="filter(exchange, chain)\n取请求路径 uri", shape=ellipse, fillcolor="#e8f0fe"];
+    cCreate [label="uri == /order/create？", shape=diamond, fillcolor="#fff3cd"];
+    cookieOpenid [label="CookieUtil.get(exchange, openid)\n非空？", shape=diamond, fillcolor="#fff3cd"];
+    reject1 [label="返回 401\nsetComplete()", fillcolor="#f8d7da"];
+    cFinish [label="uri == /order/finish？", shape=diamond, fillcolor="#fff3cd"];
+    cookieToken [label="CookieUtil.get(exchange, token)\n非空？", shape=diamond, fillcolor="#fff3cd"];
+    reject2 [label="返回 401", fillcolor="#f8d7da"];
+    redis [label="ReactiveStringRedisTemplate\nGET token_{token}", fillcolor="#d1ecf1"];
+    cRedis [label="Redis 值非空？", shape=diamond, fillcolor="#fff3cd"];
+    reject3 [label="返回 401", fillcolor="#f8d7da"];
+    pass [label="chain.filter(exchange)\n放行到路由转发", fillcolor="#d4edda"];
+
+    start -> cCreate;
+    cCreate -> cookieOpenid [label="是"];
+    cCreate -> cFinish [label="否"];
+    cookieOpenid -> pass [label="是"];
+    cookieOpenid -> reject1 [label="否"];
+    cFinish -> cookieToken [label="是"];
+    cFinish -> pass [label="否（如 /product/list）"];
+    cookieToken -> redis [label="是"];
+    cookieToken -> reject2 [label="否"];
+    redis -> cRedis;
+    cRedis -> pass [label="是"];
+    cRedis -> reject3 [label="否"];
+}
