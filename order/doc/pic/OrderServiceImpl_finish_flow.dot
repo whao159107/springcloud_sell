@@ -1,0 +1,30 @@
+digraph OrderServiceImpl_finish_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="finish(orderId)", shape=ellipse, fillcolor="#e8f0fe"];
+    find [label="orderMasterRepository.findById(orderId)", fillcolor="#d1ecf1"];
+    c1 [label="订单存在？", shape=diamond, fillcolor="#fff3cd"];
+    e1 [label="throw OrderException\nORDER_NOT_EXIST(3)", fillcolor="#f8d7da"];
+    c2 [label="orderStatus == NEW(0)？", shape=diamond, fillcolor="#fff3cd"];
+    e2 [label="throw OrderException\nORDER_STATUS_ERROR(4)", fillcolor="#f8d7da"];
+    save [label="setOrderStatus(FINISHED=1)\norderMasterRepository.save", fillcolor="#d1ecf1"];
+    detail [label="orderDetailRepository.findByOrderId(orderId)", fillcolor="#d1ecf1"];
+    c3 [label="orderDetailList 为空？", shape=diamond, fillcolor="#fff3cd"];
+    e3 [label="throw OrderException\nORDER_NOT_EXIST(3)", fillcolor="#f8d7da"];
+    build [label="BeanUtils.copyProperties(orderMaster, orderDTO)\norderDTO.setOrderDetailList(list)", fillcolor="#d4edda"];
+    ok [label="return orderDTO", shape=ellipse, fillcolor="#d4edda"];
+
+    start -> find -> c1;
+    c1 -> e1 [label="否"];
+    c1 -> c2 [label="是"];
+    c2 -> e2 [label="否"];
+    c2 -> save [label="是"];
+    save -> detail -> c3;
+    c3 -> e3 [label="是"];
+    c3 -> build [label="否"];
+    build -> ok;
+}

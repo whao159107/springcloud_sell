@@ -98,3 +98,4 @@ mvn clean package
 - [RabbitMQ 与 Spring Cloud Stream 使用说明](docs/guide/use-rabbitmq-and-stream.md)
 - [异步扣库存分析](docs/guide/async-stock-deduction.md)
 - [Order 消息与异步配置刷新分析](doc/OrderMessageFlow分析.md)
+- [完结订单接口开发](docs/guide/finish-order.md) / [OrderServiceImpl.finish 函数分析](doc/OrderServiceImpl_finish分析.md)
