@@ -105,3 +105,4 @@ mvn clean package
 - [探讨断路器模式](docs/guide/circuit-breaker.md) / [断路器模式分析](doc/CircuitBreaker分析.md)
 - [使用配置项](docs/guide/use-config-properties.md) / [HystrixProperties 配置项分析](doc/HystrixProperties_useConfig分析.md)
 - [feign-hystrix 的使用](docs/guide/feign-circuitbreaker.md) / [ProductClient 与 Feign 降级分析](doc/ProductClient_fallback分析.md)
+- [hystrix-dashboard](docs/guide/hystrix-dashboard.md) / [断路器指标与监控分析](doc/HystrixDashboard分析.md)
