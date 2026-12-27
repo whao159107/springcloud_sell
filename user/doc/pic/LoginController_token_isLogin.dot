@@ -1,0 +1,24 @@
+digraph LoginController_token_isLogin {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="CookieUtil.get(request, name)", shape=ellipse, fillcolor="#e8f0fe"];
+    has [label="request.getCookies() != null？", shape=diamond, fillcolor="#fff3cd"];
+    nullRet [label="返回 null", fillcolor="#f8d7da"];
+    loop [label="遍历 cookies", fillcolor="#d1ecf1"];
+    match [label="name.equals(cookie.getName())？", shape=diamond, fillcolor="#fff3cd"];
+    ret [label="返回匹配的 Cookie", fillcolor="#d4edda"];
+    more [label="还有下一个 Cookie？", shape=diamond, fillcolor="#fff3cd"];
+
+    start -> has;
+    has -> nullRet [label="否"];
+    has -> loop [label="是"];
+    loop -> match;
+    match -> ret [label="是"];
+    match -> more [label="否"];
+    more -> loop [label="是"];
+    more -> nullRet [label="否"];
+}

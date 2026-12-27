@@ -1,0 +1,24 @@
+digraph LoginController_token_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="GET /login/seller?openid=xyz", shape=ellipse, fillcolor="#e8f0fe"];
+    isLogin [label="CookieUtil.get(request, \"token\")\n是否已登录？", shape=diamond, fillcolor="#fff3cd"];
+    done [label="直接返回 success\n（不重复登录）", fillcolor="#d4edda"];
+    find [label="userService.findByOpenid(openid)\n校验用户与角色 SELLER", fillcolor="#d1ecf1"];
+    fail [label="返回 LOGIN_FAIL / ROLE_ERROR", fillcolor="#f8d7da"];
+    token [label="token = UUID.randomUUID()\nexpire = 7200", fillcolor="#d1ecf1"];
+    redis [label="StringRedisTemplate.set(\ntoken_{UUID}, openid, 7200s)", fillcolor="#fff3cd"];
+    cookie [label="CookieUtil.set(openid, openid)\nCookieUtil.set(token, token)", fillcolor="#d4edda"];
+    ok [label="返回 success", shape=ellipse, fillcolor="#d4edda"];
+
+    start -> isLogin;
+    isLogin -> done [label="Cookie 存在"];
+    isLogin -> find [label="不存在"];
+    find -> fail [label="失败"];
+    find -> token [label="成功"];
+    token -> redis -> cookie -> ok;
+}
