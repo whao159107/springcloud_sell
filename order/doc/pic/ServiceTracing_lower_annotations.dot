@@ -1,0 +1,17 @@
+digraph ServiceTracing_lower_annotations {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.7];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    cs [label="cs\nClient Send\n客户端发起请求", fillcolor="#d1ecf1"];
+    sr [label="sr\nServer Received\n服务端收到请求", fillcolor="#fff3cd"];
+    ss [label="ss\nServer Send\n服务端处理完发出响应", fillcolor="#fff3cd"];
+    cr [label="cr\nClient Received\n客户端收到响应", fillcolor="#d4edda"];
+
+    cs -> sr [label="网络传输"];
+    sr -> ss [label="服务端处理时间 = ss - sr"];
+    ss -> cr [label="响应回传"];
+    cs -> cr [label="客户端调用时间 = cr - cs", style=dotted, color="#999999"];
+}
