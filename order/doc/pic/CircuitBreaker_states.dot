@@ -1,0 +1,16 @@
+digraph CircuitBreaker_states {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    closed [label="Closed 关闭\n正常放行，统计成功/失败", fillcolor="#d4edda"];
+    open [label="Open 打开\n快速失败，直接 fallback", fillcolor="#f8d7da"];
+    half [label="Half-Open 半开\n放行少量探测请求", fillcolor="#fff3cd"];
+
+    closed -> open [label="滑动窗口内请求数≥10\n且失败率≥60%"];
+    open -> half [label="休眠窗口 10 秒后"];
+    half -> closed [label="探测请求成功"];
+    half -> open [label="探测请求失败"];
+}

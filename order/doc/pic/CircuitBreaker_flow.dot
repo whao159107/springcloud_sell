@@ -1,0 +1,27 @@
+digraph CircuitBreaker_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="GET /getProductInfoList?number=N", shape=ellipse, fillcolor="#e8f0fe"];
+    state [label="断路器状态？", shape=diamond, fillcolor="#fff3cd"];
+    fallbackOpen [label="CallNotPermittedException\n→ defaultFallback()", fillcolor="#f8d7da"];
+    supplier [label="执行 supplier", fillcolor="#d1ecf1"];
+    even [label="number % 2 == 0？", shape=diamond, fillcolor="#fff3cd"];
+    success [label="返回 \"success\"\n记为成功", fillcolor="#d4edda"];
+    callProduct [label="RestTemplate 调 product\n（休眠 2s > 超时 1s）→ 超时失败", fillcolor="#f8d7da"];
+    stats [label="断路器统计滑动窗口\n失败率 ≥ 60% 且调用数 ≥ 10 → Open", fillcolor="#fff3cd"];
+    fb [label="defaultFallback()\n返回 \"默认提示：太拥挤了，请稍后再试~~\"", fillcolor="#f8d7da"];
+
+    start -> state;
+    state -> fallbackOpen [label="Open"];
+    state -> supplier [label="Closed / Half-Open"];
+    supplier -> even;
+    even -> success [label="是"];
+    even -> callProduct [label="否"];
+    callProduct -> fb;
+    callProduct -> stats [style=dotted, color="#999999"];
+    success -> stats [style=dotted, color="#999999"];
+}
