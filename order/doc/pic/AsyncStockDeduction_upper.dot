@@ -1,0 +1,31 @@
+digraph AsyncStockDeduction_upper {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    subgraph cluster_sync {
+        label="现状：同步扣库存（OrderServiceImpl.create）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        s1 [label="1. productClient.listForOrder()\n查询商品信息（同步）", fillcolor="#d1ecf1"];
+        s2 [label="2. 计算总价\n订单详情入库", fillcolor="#d1ecf1"];
+        s3 [label="3. productClient.decreaseStock()\n同步调用商品服务扣库存", fillcolor="#f8d7da"];
+        s4 [label="4. 订单主表入库", fillcolor="#d1ecf1"];
+        s1 -> s2 -> s3 -> s4;
+    }
+
+    subgraph cluster_async {
+        label="目标：异步扣库存（7-9 方案）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        a1 [label="1. 查询商品信息（同步）", fillcolor="#d1ecf1"];
+        a2 [label="2. 订单主表/详情入库", fillcolor="#d1ecf1"];
+        a3 [label="3. 发送订单创建消息到 MQ", fillcolor="#d1ecf1"];
+        a4 [label="4. 返回下单结果", fillcolor="#d4edda"];
+        a5 [label="product 消费消息\n扣减数据库库存", fillcolor="#d4edda"];
+        a6 [label="product 发送 productInfo 消息\norder 更新 Redis 库存缓存", fillcolor="#d4edda"];
+        a1 -> a2 -> a3 -> a4;
+        a3 -> a5 [label="异步"];
+        a5 -> a6;
+    }
+}
