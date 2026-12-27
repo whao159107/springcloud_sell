@@ -1,0 +1,21 @@
+digraph ProductInfoReceiver_redis {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="product 扣库存成功\nAmqpTemplate.convertAndSend(\"productInfo\", json)", fillcolor="#d1ecf1"];
+    queue [label="RabbitMQ Queue: productInfo", fillcolor="#fff3cd"];
+    listener [label="ProductInfoReceiver.process(String)\n@RabbitListener(queuesToDeclare = @Queue(\"productInfo\"))", fillcolor="#d1ecf1"];
+    parse [label="JsonUtil.fromJson(message, ProductInfoOutput.class)", fillcolor="#d1ecf1"];
+    ok [label="解析成功？", shape=diamond, fillcolor="#fff3cd"];
+    err [label="productInfoOutput == null\n后续 getter 抛 NullPointerException", fillcolor="#f8d7da"];
+    redis [label="StringRedisTemplate.opsForValue().set(\n  String.format(\"product_stock_%s\", productId),\n  String.valueOf(productStock))", fillcolor="#d4edda"];
+    end [label="Redis 库存缓存更新完成", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> queue -> listener -> parse -> ok;
+    ok -> err [label="否", style=dotted, color="#999999"];
+    ok -> redis [label="是"];
+    redis -> end;
+}
