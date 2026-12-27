@@ -1,0 +1,21 @@
+digraph FeignCircuitBreaker_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="ClientController / OrderServiceImpl\n调用 productClient.listForOrder(...)", shape=ellipse, fillcolor="#e8f0fe"];
+    proxy [label="Feign 代理\nFeignCircuitBreakerInvocationHandler\nfeign.circuitbreaker.enabled=true", fillcolor="#fff3cd"];
+    cb [label="CircuitBreaker.run(\n  Feign 实际调用,\n  fallbackFunction)", fillcolor="#d1ecf1"];
+    product [label="product 服务\n/product/listForOrder", fillcolor="#d4edda"];
+    ok [label="返回 ProductInfoOutput 列表", shape=ellipse, fillcolor="#d4edda"];
+    fallback [label="ProductClientFallback\n(Spring 容器中的 @Component Bean)\nlistForOrder -> null\ndecreaseStock -> 空实现", fillcolor="#f8d7da"];
+    resp [label="降级结果返回调用方", shape=ellipse, fillcolor="#f8d7da"];
+
+    start -> proxy -> cb;
+    cb -> product [label="正常"];
+    product -> ok;
+    cb -> fallback [label="异常 / 超时 / 熔断打开", style=dotted, color="#999999"];
+    fallback -> resp;
+}
