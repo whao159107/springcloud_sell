@@ -1,0 +1,19 @@
+digraph FaultTolerance_hystrix {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    req [label="order 请求", shape=ellipse, fillcolor="#e8f0fe"];
+    hystrix [label="容错保护层\n（Hystrix / Spring Cloud CircuitBreaker）", fillcolor="#fff3cd"];
+    product [label="product 服务", fillcolor="#d1ecf1"];
+    fallback [label="fallback 降级\n返回兜底结果", fillcolor="#f8d7da"];
+    ok [label="正常响应", fillcolor="#d4edda"];
+
+    req -> hystrix;
+    hystrix -> product [label="正常放行"];
+    product -> ok [label="成功", fillcolor="#d4edda"];
+    hystrix -> fallback [label="异常 / 超时 / 熔断打开", style=dotted, color="#999999"];
+    fallback -> req [label="快速返回", style=dotted, color="#999999"];
+}
