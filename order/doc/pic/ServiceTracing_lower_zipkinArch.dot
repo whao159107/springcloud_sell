@@ -1,0 +1,31 @@
+digraph ServiceTracing_lower_zipkinArch {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    client [label="Instrumented client\n(Reporter)", fillcolor="#d1ecf1"];
+    server [label="Instrumented server\n(Reporter)", fillcolor="#d1ecf1"];
+    noninstr [label="Non-instrumented server", fillcolor="#e2e3e5"];
+    transport [label="Transport\nHTTP / Kafka / Scribe", fillcolor="#fff3cd"];
+
+    subgraph cluster_zipkin {
+        label="Zipkin";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        collector [label="Collector", fillcolor="#ffe8a1"];
+        storage [label="Storage", fillcolor="#d4edda"];
+        api [label="API", fillcolor="#d1ecf1"];
+        ui [label="UI", fillcolor="#d1ecf1"];
+        db [label="Database", shape=cylinder, fillcolor="#e2e3e5"];
+    }
+
+    client -> noninstr [label="HTTP 调用"];
+    noninstr -> server [label="HTTP 调用"];
+    client -> transport [label="上报 Span", style=dotted, color="#999999"];
+    server -> transport [label="上报 Span", style=dotted, color="#999999"];
+    transport -> collector;
+    collector -> storage -> db;
+    storage -> api;
+    ui -> api [dir=back, label="查询"];
+}
