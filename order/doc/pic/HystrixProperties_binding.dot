@@ -1,0 +1,18 @@
+digraph HystrixProperties_binding {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    yaml [label="order bootstrap.yml\nhystrix:\n  command:\n    default: 1000ms\n    getProductInfoList: 3000ms", fillcolor="#fff3cd"];
+    props [label="HystrixProperties\n@ConfigurationProperties(prefix=\"hystrix\")\nMap<String, Command>", fillcolor="#d1ecf1"];
+    resolve [label="resolveTimeoutInMilliseconds(id)\n1. 取 command[id]\n2. 取 command[default]\n3. 兜底 1000ms", fillcolor="#d1ecf1"];
+    config [label="Resilience4jConfig\nTimeLimiterConfig.timeoutDuration", fillcolor="#d4edda"];
+    runtime [label="CircuitBreakerFactory.create(\"getProductInfoList\")\n.run(...) 使用对应超时", fillcolor="#d4edda"];
+
+    yaml -> props [label="Spring Boot 绑定"];
+    props -> resolve;
+    resolve -> config;
+    config -> runtime;
+}
