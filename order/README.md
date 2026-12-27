@@ -100,3 +100,4 @@ mvn clean package
 - [Order 消息与异步配置刷新分析](doc/OrderMessageFlow分析.md)
 - [完结订单接口开发](docs/guide/finish-order.md) / [OrderServiceImpl.finish 函数分析](doc/OrderServiceImpl_finish分析.md)
 - [服务容错和 Hystrix](docs/guide/service-fault-tolerance-and-hystrix.md) / [理论分析](doc/ServiceFaultToleranceAndHystrix理论分析.md)
+- [触发降级](docs/guide/trigger-fallback.md) / [HystrixController.getProductInfoList 分析](doc/HystrixController_getProductInfoList分析.md)

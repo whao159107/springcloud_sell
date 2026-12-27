@@ -1,0 +1,21 @@
+digraph HystrixController_getProductInfoList_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="GET /getProductInfoList", shape=ellipse, fillcolor="#e8f0fe"];
+    cb [label="circuitBreakerFactory\n.create(\"getProductInfoList\")", fillcolor="#fff3cd"];
+    call [label="RestTemplate POST\nhttp://127.0.0.1:8080/product/listForOrder", fillcolor="#d1ecf1"];
+    product [label="product 服务\n返回商品列表 JSON", fillcolor="#d4edda"];
+    check [label="调用成功？", shape=diamond, fillcolor="#fff3cd"];
+    fallback [label="throwable -> fallback()\n返回 \"太拥挤了，请稍后再试~\"", fillcolor="#f8d7da"];
+    respOk [label="HTTP 200 商品 JSON", shape=ellipse, fillcolor="#d4edda"];
+    respFb [label="HTTP 200 兜底文案", shape=ellipse, fillcolor="#f8d7da"];
+
+    start -> cb -> call -> product -> check;
+    check -> respOk [label="成功"];
+    check -> fallback [label="异常 / 超时 / 熔断打开"];
+    fallback -> respFb;
+}
