@@ -1,0 +1,30 @@
+digraph AsyncAndMessage_scenarios {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    mq [label="消息队列 MQ\n（RabbitMQ）", fillcolor="#fff3cd"];
+
+    async_producer [label="业务系统 A\n（异步处理）", fillcolor="#e8f0fe"];
+    async_consumer [label="下游服务\n（稍后处理）", fillcolor="#d4edda"];
+
+    log_producer [label="各业务服务\n（日志处理）", fillcolor="#e8f0fe"];
+    log_consumer [label="日志服务", fillcolor="#d4edda"];
+
+    peak_producer [label="突发流量入口\n（流量削峰）", fillcolor="#e8f0fe"];
+    peak_consumer [label="按能力匀速消费", fillcolor="#d4edda"];
+
+    decouple_producer [label="生产者\n（应用解耦）", fillcolor="#e8f0fe"];
+    decouple_consumer [label="多个消费者", fillcolor="#d4edda"];
+
+    async_producer -> mq [label="1"];
+    mq -> async_consumer [label="异步处理"];
+    log_producer -> mq [label="2"];
+    mq -> log_consumer [label="日志处理"];
+    peak_producer -> mq [label="3 削峰填谷"];
+    mq -> peak_consumer;
+    decouple_producer -> mq [label="4 解耦"];
+    mq -> decouple_consumer;
+}
