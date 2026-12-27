@@ -1,0 +1,26 @@
+digraph GatewayHa_highAvailability {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    client [label="客户端\n浏览器 / App", shape=ellipse, fillcolor="#e8f0fe"];
+    nginx [label="Nginx\n负载均衡 / HTTPS 卸载", fillcolor="#fff3cd"];
+    gw1 [label="api-gateway 实例 1\n:9000", fillcolor="#d1ecf1"];
+    gw2 [label="api-gateway 实例 2\n:9001", fillcolor="#d1ecf1"];
+    eureka [label="Eureka Server\n:8761", fillcolor="#e2e3e5"];
+    product [label="product\n:8080", fillcolor="#d4edda"];
+    order [label="order\n:8082", fillcolor="#d4edda"];
+    config [label="Config Server\n:8081（多实例共享路由配置）", fillcolor="#e2e3e5"];
+
+    client -> nginx;
+    nginx -> gw1;
+    nginx -> gw2;
+    gw1 -> eureka [dir=both, label="注册/发现"];
+    gw2 -> eureka [dir=both, label="注册/发现"];
+    gw1 -> product [label="lb://product"];
+    gw2 -> order [label="lb://order"];
+    gw1 -> config [style=dotted, color="#999999", label="拉取配置"];
+    gw2 -> config [style=dotted, color="#999999"];
+}

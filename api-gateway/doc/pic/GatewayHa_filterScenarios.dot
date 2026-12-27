@@ -1,0 +1,20 @@
+digraph GatewayHa_filterScenarios {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    req [label="HTTP Request", shape=ellipse, fillcolor="#e8f0fe"];
+    pre [label="Pre 前置过滤器", fillcolor="#fff3cd"];
+    preItems [label="限流 / 鉴权 / 参数校验调整", fillcolor="#d1ecf1"];
+    route [label="Route 路由转发\nlb://product", fillcolor="#d1ecf1"];
+    origin [label="源服务\nproduct / order", fillcolor="#e2e3e5"];
+    post [label="Post 后置过滤器", fillcolor="#d4edda"];
+    postItems [label="统计 / 日志", fillcolor="#d1ecf1"];
+    resp [label="HTTP Response", shape=ellipse, fillcolor="#e8f0fe"];
+
+    req -> pre -> route -> origin -> post -> resp;
+    pre -> preItems [style=dotted, color="#999999"];
+    post -> postItems [style=dotted, color="#999999"];
+}
