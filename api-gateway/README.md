@@ -65,3 +65,4 @@ mvn spring-boot:run
 - [Zuul 鉴权和添加用户服务](docs/guide/zuul-auth-and-user-service.md) / [网关鉴权与用户服务分析](doc/AuthAndUserService分析.md)
 - [完成权限校验（上）](docs/guide/zuul-auth-check-upper.md) / [AuthFilter 权限校验（上）分析](doc/AuthFilter_upper分析.md)
 - [完成权限校验（下）](docs/guide/zuul-auth-check-lower.md) / [AuthFilter 权限校验（下）分析](doc/AuthFilter_lower分析.md)
+- [Zuul：跨域](docs/guide/zuul-cors.md) / [网关跨域配置分析](doc/CorsConfig分析.md)
