@@ -1,0 +1,19 @@
+digraph Timeout_timeoutFlow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="GET /getProductInfoList", shape=ellipse, fillcolor="#e8f0fe"];
+    factory [label="circuitBreakerFactory.create(\"getProductInfoList\")\nResilience4jConfig 提供 TimeLimiterConfig\n(timeout = 3000ms)", fillcolor="#fff3cd"];
+    run [label="CircuitBreaker.run(...)\n提交线程池执行 supplier", fillcolor="#d1ecf1"];
+    product [label="RestTemplate POST\nproduct /product/listForOrder\n（模拟耗时 2000ms）", fillcolor="#d1ecf1"];
+    timeout [label="耗时 > timeout？", shape=diamond, fillcolor="#fff3cd"];
+    ok [label="返回商品 JSON", shape=ellipse, fillcolor="#d4edda"];
+    fb [label="TimeoutException\ndefaultFallback()\n返回 \"默认提示：太拥挤了，请稍后再试~~\"", fillcolor="#f8d7da"];
+
+    start -> factory -> run -> product -> timeout;
+    timeout -> ok [label="否"];
+    timeout -> fb [label="是（默认 1000ms 时）"];
+}

@@ -99,6 +99,12 @@ public class ProductController {
      */
     @PostMapping("/listForOrder")
     public List<ProductInfoOutput> listForOrder(@RequestBody List<String> productIdList) {
+        // 10-3 超时设置：模拟接口处理耗时 2 秒，用于验证调用方超时/降级
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         return productService.findList(productIdList).stream()
                 .map(productInfo -> {
                     ProductInfoOutput productInfoOutput = new ProductInfoOutput();
