@@ -1,0 +1,26 @@
+digraph ProductStockMQ_upper {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="POST /product/decreaseStock\nList<DecreaseStockInput>", shape=ellipse, fillcolor="#e8f0fe"];
+    loop [label="遍历 DecreaseStockInput", fillcolor="#d1ecf1"];
+    check [label="商品存在且库存足够？", shape=diamond, fillcolor="#fff3cd"];
+    error [label="抛 ProductException\nPRODUCT_NOT_EXIST / PRODUCT_STOCK_ERROR", fillcolor="#f8d7da"];
+    save [label="productInfo.setProductStock(result)\nproductInfoRepository.save(productInfo)", fillcolor="#d1ecf1"];
+    convert [label="BeanUtils.copyProperties\nProductInfo → ProductInfoOutput", fillcolor="#d1ecf1"];
+    json [label="JsonUtil.toJson(productInfoOutput)", fillcolor="#d1ecf1"];
+    send [label="amqpTemplate.convertAndSend(\"productInfo\", json)", fillcolor="#d1ecf1"];
+    mq [label="RabbitMQ Queue: productInfo", fillcolor="#fff3cd"];
+    receiver [label="order ProductInfoReceiver.process(String)\n@RabbitListener(queuesToDeclare = @Queue(\"productInfo\"))", fillcolor="#d1ecf1"];
+    log [label="log.info(\"从队列【productInfo】接收到消息：{}\")", fillcolor="#d4edda"];
+    end [label="接口返回（void）", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> loop -> check;
+    check -> error [label="否", style=dotted, color="#999999"];
+    check -> save [label="是"];
+    save -> convert -> json -> send -> mq -> receiver -> log;
+    send -> end [style=dashed, label="同步返回"];
+}
