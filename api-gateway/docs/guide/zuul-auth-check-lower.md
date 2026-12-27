@@ -80,26 +80,90 @@ public class AuthSellerFilter implements GlobalFilter, Ordered {
 > Gateway 的 `GlobalFilter` 没有 `shouldFilter()`，这里在 `filter()` 开头做等价判断：不是目标路径直接 `chain.filter(exchange)` 放行。
 > 原来的 `AuthFilter` 已删除，统一由这两个过滤器承担鉴权。
 
-## 3. 测试
+## 3. 测试（带 Cookie 访问示例）
+
+前置：eurkea(8761) → config(8081) → product(8080) → order(8082) → user(8083) → api-gateway(9000) 均已启动；
+`user_info` 表中存在 `openid=abc` 的买家（role=1）与 `openid=xyz` 的卖家（role=2）；Redis 正常。
+注意：api-gateway 必须用当前 `zuul_9.8` 分支的代码重新编译并重启（9-1 的 `TokenFilter` 已删除，旧进程会要求 `?token=` 导致带 Cookie 也 401）。
+
+### 3.1 买家登录并带 Cookie 下单（curl）
 
 ```bash
-# 买家场景：无 Cookie 401；带买家 Cookie 放行
-curl -i -X POST "http://localhost:9000/order/create"
-curl -i -b cookies-buyer.txt -X POST "http://localhost:9000/order/create"
+# 1. 买家登录：user 服务写 Cookie（openid=abc、token=<UUID>）
+curl -i -c cookies-buyer.txt "http://localhost:8083/login/buyer?openid=abc"
 
-# 卖家场景：无 token 401；带卖家 Cookie（token 在 Redis 中有效）放行
-curl -i -b cookies-buyer.txt -X POST "http://localhost:9000/order/finish?orderId=<orderId>"   # 买家 token 也在 Redis，但会通过（仅校验 token 有值）
+# 2. 不带 Cookie 经网关下单：AuthBuyerFilter 拦截 → 401 Unauthorized
+curl -i -X POST "http://localhost:9000/order/create"
+
+# 3. 带买家 Cookie 经网关下单：校验通过并转发到 order 服务 → 返回 orderId
+curl -i -b cookies-buyer.txt -X POST "http://localhost:9000/order/create" \
+  -d "name=zhangsan" \
+  -d "phone=18868822111" \
+  -d "address=muke" \
+  -d "openid=abc" \
+  --data-urlencode 'items=[{"productId":"157875196366160022","productQuantity":2},{"productId":"164103465734242707","productQuantity":1}]'
+```
+
+### 3.2 卖家登录并带 Cookie 完结订单（curl）
+
+```bash
+# 1. 卖家登录：写 Cookie（openid=xyz、token=<UUID>），Redis 写入 token_<UUID>=xyz
+curl -i -c cookies-seller.txt "http://localhost:8083/login/seller?openid=xyz"
+
+# 2. 带卖家 Cookie 经网关完结订单：AuthSellerFilter 校验 token + Redis 通过后转发
 curl -i -b cookies-seller.txt -X POST "http://localhost:9000/order/finish?orderId=<orderId>"
 
+# 3. 伪造 token Cookie：Redis 中查不到 token_fake → 401 Unauthorized
+curl -i -X POST "http://localhost:9000/order/finish?orderId=<orderId>" -H "Cookie: token=fake"
+```
+
+### 3.3 使用 Apifox 调试
+
+**买家下单（Headers 手动携带 Cookie）**
+
+1. 新建请求：Method `POST`，URL `http://localhost:9000/order/create`；
+2. Body 选择 `form-data`（或 `x-www-form-urlencoded`），填写 5 个字段：
+
+   | 参数名 | 参数值 |
+   |---|---|
+   | name | 张三 |
+   | phone | 18868822111 |
+   | address | 慕课网总部 |
+   | openid | ew3euwhd7sjw9diwkq |
+   | items | `[{"productId":"157875196366160022","productQuantity":2},{"productId":"164103465734242707","productQuantity":1}]` |
+
+3. 在 **Headers** 标签手动添加 Header（也可在 Cookies 标签添加同名 Cookie）：
+
+   | 参数名 | 参数值 |
+   |---|---|
+   | Cookie | openid=abc |
+
+4. 点击「发送」：
+   - 带 `Cookie: openid=abc` → `200`，返回 `{"code":0,"msg":"成功","data":{"orderId":"..."}}`；
+   - 取消/删除该 Cookie 再发送 → `401 Unauthorized`。
+
+**卖家完结订单**
+
+1. 新建请求 `GET http://localhost:8083/login/seller`，Params 添加 `openid=xyz`，发送；
+2. 从响应头 `Set-Cookie: token=<UUID>` 中复制 token 值（或从 Apifox 右下角「Cookie 管理」查看）；
+3. 新建请求 `POST http://localhost:9000/order/finish`，Params 添加 `orderId=<订单ID>`；
+4. Headers 添加 `Cookie: token=<UUID>`（或 Cookies 标签添加 `token`）；
+5. 发送 → `200` 返回订单数据；把 token 改成 `fake` 再发送 → `401 Unauthorized`（Redis 中无 `token_fake`）。
+
+**注意事项**
+
+- `Content-Type` 要与 Body 类型一致：Body 用 `form-data` / `x-www-form-urlencoded` 时由 Apifox 自动生成表单类型，不要手动改成 `application/json`，否则 `OrderController.create(@Valid OrderForm orderForm)` 无法绑定表单参数；
+- Cookie 放在 **Headers**（`Cookie: openid=abc`）或 **Cookies** 标签效果相同；Headers 方式更直观，Cookies 标签便于统一管理；
+- 直连 `http://localhost:8082/order/create` 不经过网关，不鉴权；验证鉴权必须请求网关 `9000`；
+- 买家鉴权只校验 Cookie `openid` 非空（随便写也能通过）；卖家鉴权必须使用 `/login/seller` 写入 Redis 的真实 token；
+- **卖家登录前先清理 Apifox 全局 Cookie**：若请求自动带上了之前的 `token` Cookie，`LoginController.seller` 开头的“已登录判断”（只判断 Cookie `token` 是否存在，未校验 Redis/角色）会直接返回成功，不会生成新的卖家 token、`openid` 也仍显示旧的 `abc`。在 Cookie 管理里删除 `localhost` 的 Cookie 或关闭「启用全局 Cookie」后再调 `/login/seller?openid=xyz`，即可得到新的 `openid=xyz` 和 `token=<新UUID>`。
+
+### 3.4 其他验证
+
+```bash
 # 商品列表两个过滤器都不拦截，可直接访问
 curl -i "http://localhost:9000/myProduct/product/list"
 ```
-
-完整流程：启动 eurkea → config → product → order → user → api-gateway，依次调用：
-1. `GET http://localhost:8083/login/buyer?openid=abc` 获取买家 Cookie；
-2. 带买家 Cookie 调 `POST http://localhost:9000/order/create` 下单；
-3. `GET http://localhost:8083/login/seller?openid=xyz` 获取卖家 Cookie（token 写入 Redis）；
-4. 带卖家 Cookie 调 `POST http://localhost:9000/order/finish?orderId=<orderId>` 完结订单。
 
 ## 4. 小结（视频末尾总结）
 
