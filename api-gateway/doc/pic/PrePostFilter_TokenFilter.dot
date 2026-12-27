@@ -1,0 +1,19 @@
+digraph PrePostFilter_TokenFilter {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="filter(exchange, chain)\n取 query 参数 token", shape=ellipse, fillcolor="#e8f0fe"];
+    check [label="StringUtils.hasText(token)？", shape=diamond, fillcolor="#fff3cd"];
+    reject [label="response.setStatusCode(401)\nresponse.setComplete()", fillcolor="#f8d7da"];
+    pass [label="chain.filter(exchange)\n继续后续过滤器", fillcolor="#d4edda"];
+    end [label="结束", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> check;
+    check -> pass [label="是（非空）"];
+    check -> reject [label="否（为空）"];
+    pass -> end;
+    reject -> end;
+}
