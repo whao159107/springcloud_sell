@@ -1,0 +1,28 @@
+digraph ProductStock_layered {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    controller [label="Controller 层\nProductController.decreaseStock()\nPOST /product/decreaseStock", fillcolor="#d1ecf1"];
+    service_api [label="Service 接口\nProductService.decreaseStock(List<DecreaseStockInput>)", fillcolor="#d1ecf1"];
+    service_impl [label="ServiceImpl\nProductServiceImpl\ndecreaseStock() → decreaseStockProcess()\n@Transactional", fillcolor="#d1ecf1"];
+    repository [label="Repository\nProductInfoRepository\nfindById() / save()", fillcolor="#d1ecf1"];
+    entity [label="Entity\nProductInfo\nproductId / productStock ...", fillcolor="#e2e3e5"];
+    db [label="MySQL\nproduct_info 表", shape=ellipse, fillcolor="#e8f0fe"];
+
+    dto_in [label="DTO / 输入对象\nDecreaseStockInput（product-common）", fillcolor="#e2e3e5"];
+    dto_out [label="输出对象\nProductInfoOutput（product-common）\nBeanUtils.copyProperties 转换", fillcolor="#e2e3e5"];
+    json [label="JsonUtil（product-common）\ntoJson / fromJson（ObjectMapper）", fillcolor="#fff3cd"];
+    amqp [label="AmqpTemplate\nconvertAndSend(\"productInfo\", json)", fillcolor="#d1ecf1"];
+    rabbit [label="RabbitMQ\nQueue: productInfo", shape=ellipse, fillcolor="#e8f0fe"];
+    order_receiver [label="order 模块\nProductInfoReceiver.process()", fillcolor="#d4edda"];
+    redis [label="Redis\nproduct_stock_<productId>", shape=ellipse, fillcolor="#e8f0fe"];
+
+    dto_in -> controller -> service_api -> service_impl -> repository -> entity -> db;
+    entity -> dto_out [style=dashed, label="转换"];
+    service_impl -> dto_out [style=dashed];
+    dto_out -> json -> amqp -> rabbit -> order_receiver -> redis [style=dashed, label="消息链路"];
+    db -> repository [dir=both, style=dashed];
+}

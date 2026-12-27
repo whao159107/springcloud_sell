@@ -1,0 +1,25 @@
+digraph OrderProductStockFlow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="商品服务扣库存完成\n（POST /product/decreaseStock）", shape=ellipse, fillcolor="#e8f0fe"];
+    process [label="ProductServiceImpl.decreaseStock()\n库存写库 + 组装 List<ProductInfoOutput>", fillcolor="#d1ecf1"];
+    to_json [label="JsonUtil.toJson(productInfoOutputList)\namqpTemplate.convertAndSend(\"productInfo\", json)", fillcolor="#d1ecf1"];
+    queue [label="RabbitMQ Queue: productInfo", fillcolor="#fff3cd"];
+    receiver [label="order：ProductInfoReceiver.process(String)\n@RabbitListener(queuesToDeclare = @Queue(\"productInfo\"))", fillcolor="#d1ecf1"];
+    parse [label="JsonUtil.fromJson(message,\nnew TypeReference<List<ProductInfoOutput>>(){})", fillcolor="#d1ecf1"];
+    parsed_ok [label="解析成功？", shape=diamond, fillcolor="#fff3cd"];
+    parse_err [label="返回 null\n后续 for 循环抛 NullPointerException", fillcolor="#f8d7da"];
+    loop [label="遍历每个 ProductInfoOutput\nString.format(\"product_stock_%s\", productId)", fillcolor="#d1ecf1"];
+    redis [label="Redis StringRedisTemplate\nset(product_stock_<productId>, productStock)", fillcolor="#d4edda"];
+    end [label="Redis 中缓存各商品最新库存\n供后续订单异步扣库存使用", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> process -> to_json -> queue -> receiver -> parse -> parsed_ok;
+    parsed_ok -> parse_err [label="否", style=dotted, color="#999999"];
+    parsed_ok -> loop [label="是"];
+    loop -> redis -> end;
+    parse_err -> end [style=dotted, color="#999999", label="异常路径"];
+}

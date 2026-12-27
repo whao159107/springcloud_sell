@@ -1,0 +1,50 @@
+digraph OrderMessageFlow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    // 颜色约定：开始/结束 ellipse #e8f0fe，普通 #e2e3e5，判断 diamond #fff3cd，
+    // 操作 #d1ecf1，成功 #d4edda，错误 #f8d7da，错误边 dotted #999999
+
+    subgraph cluster_amqp {
+        label="RabbitMQ 原生使用（7-2 / 7-3）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        send_test [label="MqSenderTest.send()\namqpTemplate.convertAndSend(\"myQueue\", ...)", fillcolor="#d1ecf1"];
+        send_order [label="MqSenderTest.sendOrder()\nconvertAndSend(\"myOrder\", \"computer\", ...)", fillcolor="#d1ecf1"];
+        exchange_my_order [label="Exchange: myOrder（direct）", shape=diamond, fillcolor="#fff3cd"];
+        q_my [label="Queue: myQueue", fillcolor="#e2e3e5"];
+        q_computer [label="Queue: computerOrder\nkey = computer", fillcolor="#e2e3e5"];
+        q_fruit [label="Queue: fruitOrder\nkey = fruit", fillcolor="#e2e3e5"];
+        mq_process [label="MqReceiver.process()\nlog.info(\"MqReceiver: {}\")", fillcolor="#d4edda"];
+        mq_computer [label="MqReceiver.processComputer()\nlog.info(\"processComputer: {}\")", fillcolor="#d4edda"];
+        mq_fruit [label="MqReceiver.processFruit()\nlog.info(\"processFruit: {}\")", fillcolor="#d4edda"];
+    }
+
+    subgraph cluster_stream {
+        label="Spring Cloud Stream 使用（7-4 / 7-5）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        send_ctrl [label="SendMessageController.process()\nGET /sendMessage\nMessageBuilder.withPayload(orderDTO)", fillcolor="#d1ecf1"];
+        output [label="StreamClient.output()\n@Output(\"myMessage\")", fillcolor="#d1ecf1"];
+        binder [label="Spring Cloud Stream Binder（RabbitMQ）\n@EnableBinding(StreamClient.class)", fillcolor="#d1ecf1"];
+        ex_msg [label="Exchange / Queue\nmyMessage → myMessage.order\ngroup=order, content-type=application/json", fillcolor="#fff3cd"];
+        stream_recv [label="StreamReceiver.process(OrderDTO)\n@StreamListener(INPUT)\n@SendTo(INPUT2)", fillcolor="#d4edda"];
+        input2 [label="myMessage2 通道/队列\n（@Input(INPUT2)）", fillcolor="#e2e3e5"];
+        stream_recv2 [label="StreamReceiver.process2(String)\nlog.info(\"StreamReceiver2: {}\")", fillcolor="#d4edda"];
+    }
+
+    send_test -> q_my [label="默认交换机\nroutingKey=myQueue"];
+    send_order -> exchange_my_order [label="routingKey=computer"];
+    exchange_my_order -> q_computer [label="key=computer"];
+    exchange_my_order -> q_fruit [label="key=fruit", style=dashed];
+    q_my -> mq_process;
+    q_computer -> mq_computer;
+    q_fruit -> mq_fruit;
+    q_computer -> q_fruit [style=invis];
+
+    send_ctrl -> output -> binder -> ex_msg -> stream_recv -> input2 -> stream_recv2;
+
+    send_ctrl [style="filled,dashed"];
+    send_order [style="filled,dashed"];
+}
