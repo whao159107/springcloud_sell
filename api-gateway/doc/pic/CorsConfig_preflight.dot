@@ -1,0 +1,23 @@
+digraph CorsConfig_preflight {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    browser [label="浏览器（Origin: http://localhost:8080）", shape=ellipse, fillcolor="#e8f0fe"];
+    preflight [label="OPTIONS /myProduct/product/list\nAccess-Control-Request-Method: GET", fillcolor="#d1ecf1"];
+    cors [label="api-gateway CorsWebFilter\n匹配 /** 配置", fillcolor="#fff3cd"];
+    allow [label="允许来源？\n返回 200 + Access-Control-Allow-*\n不转发下游", fillcolor="#d4edda"];
+    deny [label="不允许来源\n返回 403", fillcolor="#f8d7da"];
+    actual [label="实际请求 GET /myProduct/product/list\n（带 Origin、Cookie）", fillcolor="#d1ecf1"];
+    filters [label="GlobalFilter 链\nAuth 鉴权 → RateLimit → 路由转发", fillcolor="#d1ecf1"];
+    product [label="product 服务", fillcolor="#e2e3e5"];
+    resp [label="响应附加\nAccess-Control-Allow-Origin 等", shape=ellipse, fillcolor="#d4edda"];
+
+    browser -> preflight -> cors;
+    cors -> allow [label="允许"];
+    cors -> deny [label="拒绝"];
+    browser -> actual [label="预检通过后"];
+    actual -> filters -> product -> resp;
+}
