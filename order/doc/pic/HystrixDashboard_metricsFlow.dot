@@ -1,0 +1,18 @@
+digraph HystrixDashboard_metricsFlow {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    call [label="GET /getProductInfoList\nCircuitBreaker.run(...)", fillcolor="#d1ecf1"];
+    cb [label="Resilience4j CircuitBreaker\n统计成功/失败/超时/状态", fillcolor="#fff3cd"];
+    micrometer [label="Micrometer MeterRegistry\nresilience4j.circuitbreaker.*", fillcolor="#fff3cd"];
+    actuator [label="Spring Boot Actuator\n/actuator/metrics\n/actuator/health", fillcolor="#d4edda"];
+    prom [label="（推荐）Prometheus 抓取\n/actuator/prometheus", fillcolor="#d4edda"];
+    grafana [label="Grafana / Spring Boot Admin\n替代 Hystrix Dashboard", fillcolor="#e8f0fe"];
+
+    call -> cb -> micrometer -> actuator;
+    actuator -> prom [style=dotted, color="#999999"];
+    prom -> grafana [style=dotted, color="#999999"];
+}
