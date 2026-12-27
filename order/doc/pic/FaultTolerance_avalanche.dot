@@ -1,0 +1,17 @@
+digraph FaultTolerance_avalanche {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    a [label="Service A\n线程被占满", fillcolor="#f8d7da"];
+    b [label="Service B\n等待 C，线程耗尽", fillcolor="#f8d7da"];
+    c [label="Service C\n宕机 / 变慢", fillcolor="#fff3cd"];
+    user [label="客户端请求", shape=ellipse, fillcolor="#e8f0fe"];
+
+    user -> a -> b -> c [label="调用"];
+    c -> b [label="超时/失败", style=dotted, color="#999999"];
+    b -> a [label="阻塞扩散", style=dotted, color="#999999"];
+    a -> user [label="大面积不可用", style=dotted, color="#999999"];
+}
