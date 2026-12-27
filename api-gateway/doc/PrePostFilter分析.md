@@ -53,6 +53,15 @@ curl -i "http://localhost:9000/myProduct/product/list?token=abc"
 
 ![TokenFilter 判定流程](pic/PrePostFilter_TokenFilter.svg)
 
+### 2.3 整体微服务架构（网关在系统中的位置）
+
+![整体微服务架构（网关在系统中的位置）](pic/Microservice_architecture.png)
+
+课程 9-1 开篇的整体架构图：客户端（手机/PC）经 Nginx 负载均衡进入 Zuul（本项目对应 api-gateway），由 Zuul 路由到 Service A/B/C；
+各服务与 Zuul 注册到 Eureka，从配置中心 Config（本地 Git 仓库，经 Spring Cloud Bus 广播刷新）拉取配置，服务间通过 Feign 调用，
+Sleuth 将链路数据上报 Zipkin，Hystrix Dashboard 监控熔断，服务与中间件（MySQL、Redis）之间通过消息总线 RabbitMQ 通信。
+本章的 Pre/Post 过滤器即位于 Zuul 这一层，在路由转发前后统一处理请求与响应。
+
 ## 3. 主要函数/类分析
 
 ### 主要分析项清单
