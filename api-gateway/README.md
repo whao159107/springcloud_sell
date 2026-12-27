@@ -62,3 +62,4 @@ mvn spring-boot:run
 - [Zuul：路由和高可用小结](docs/guide/zuul-ha-summary.md) / [Zuul 路由与高可用小结分析](doc/GatewayHaSummary分析.md)
 - [Zuul：Pre 和 Post 过滤器](docs/guide/zuul-pre-post-filter.md) / [网关 Pre 和 Post 过滤器分析](doc/PrePostFilter分析.md)
 - [Zuul：限流](docs/guide/zuul-rate-limit.md) / [网关限流分析](doc/RateLimit分析.md)
+- [Zuul 鉴权和添加用户服务](docs/guide/zuul-auth-and-user-service.md) / [网关鉴权与用户服务分析](doc/AuthAndUserService分析.md)

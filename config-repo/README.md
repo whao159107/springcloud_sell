@@ -14,3 +14,4 @@ Config Server 使用的配置文件目录，存放各微服务按环境拆分的
 | `order-dev.yml` | `order` 服务 `dev` 环境配置（带 `env: dev`、`label: release`、`girl`、`rabbitmq`、`redis`） |
 | `product-dev.yml` | `product` 服务 `dev` 环境配置（数据源、JPA、RabbitMQ、Eureka） |
 | `api-gateway-dev.yml` | `api-gateway` 网关 `dev` 环境配置（Gateway 路由、`gateway.ignored-patterns` 忽略规则） |
+| `user-dev.yml` | `user` 用户服务 `dev` 环境配置（数据源、JPA、Redis、Eureka） |

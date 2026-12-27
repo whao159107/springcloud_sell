@@ -1,0 +1,22 @@
+digraph AuthUserService_overview {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    client [label="浏览器 / 客户端", shape=ellipse, fillcolor="#e8f0fe"];
+    gw [label="api-gateway\nAuthFilter（Pre，骨架）", fillcolor="#fff3cd"];
+    order [label="order 服务\n/order/create 仅买家\n/order/finish 仅卖家", fillcolor="#d1ecf1"];
+    product [label="product 服务\n/product/list 所有人", fillcolor="#d1ecf1"];
+    user [label="user 服务 :8083\nUserService.findByOpenid\n（9-4/9-5 实现登录）", fillcolor="#d1ecf1"];
+    mysql [label="MySQL\nuser_info 表\nopenid=abc 买家\nopenid=xyz 卖家", fillcolor="#e2e3e5"];
+    redis [label="Redis\ntoken_{UUID} = openid", fillcolor="#f8d7da"];
+
+    client -> gw [label="HTTP 请求"];
+    gw -> order [label="Path=/order/**"];
+    gw -> product [label="Path=/product/**"];
+    client -> user [label="GET /login/buyer\nGET /login/seller"];
+    user -> mysql [label="UserInfoRepository\nfindByOpenid"];
+    user -> redis [label="后续 9-5 写入 token", style=dotted, color="#999999"];
+}
