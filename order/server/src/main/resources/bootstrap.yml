@@ -37,3 +37,6 @@ hystrix:
         isolation:
           thread:
             timeoutInMilliseconds: 3000
+feign:
+  circuitbreaker:
+    enabled: true
