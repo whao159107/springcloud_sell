@@ -1,0 +1,23 @@
+digraph GatewayRoute_flow {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="HTTP 请求\n如 GET /myProduct/product/list", shape=ellipse, fillcolor="#e8f0fe"];
+    mapping [label="RoutePredicateHandlerMapping\n按 Path 断言匹配路由", fillcolor="#d1ecf1"];
+    ignored [label="IgnoredPathFilter\n（Ordered.HIGHEST_PRECEDENCE）", fillcolor="#fff3cd"];
+    reject [label="返回 404\n不转发下游", fillcolor="#f8d7da"];
+    strip [label="StripPrefix=1\n/myProduct/product/list\n→ /product/list", fillcolor="#d1ecf1"];
+    lb [label="ReactiveLoadBalancerClientFilter\nlb://product → Eureka 实例", fillcolor="#d1ecf1"];
+    netty [label="NettyRoutingFilter\n转发 HTTP 请求", fillcolor="#d1ecf1"];
+    product [label="product 服务\nProductController /product/list", fillcolor="#d4edda"];
+    resp [label="响应返回客户端", shape=ellipse, fillcolor="#e8f0fe"];
+
+    start -> mapping -> ignored;
+    ignored -> reject [label="命中忽略规则", style=dotted, color="#999999"];
+    ignored -> strip [label="未命中"];
+    strip -> lb -> netty -> product -> resp;
+    reject -> resp [label="404 响应", style=dotted, color="#999999"];
+}
