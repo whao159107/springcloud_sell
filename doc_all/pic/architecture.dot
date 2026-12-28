@@ -1,0 +1,37 @@
+digraph architecture {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    client [label="浏览器 / Apifox / 客户端", shape=ellipse, fillcolor="#e8f0fe"];
+    gw [label="api-gateway :9000\nSpring Cloud Gateway\n路由 / 鉴权 / 限流 / 跨域 / 动态路由", fillcolor="#fff3cd"];
+    product [label="product :8080\n商品服务\n/product/list、listForOrder、decreaseStock\n(product-server/common/client)", fillcolor="#d1ecf1"];
+    order [label="order :8082\n订单服务\n/order/create、/order/finish\n消费者: productInfo、Stream", fillcolor="#d1ecf1"];
+    user [label="user :8083\n用户服务\n/login/buyer、/login/seller", fillcolor="#d1ecf1"];
+    eureka [label="eurkea :8761\nEureka Server\n注册发现", fillcolor="#d4edda"];
+    config [label="config :8081\nConfig Server\nGit 后端: Gitee springcloudmuke_repo", fillcolor="#d4edda"];
+    mysql [label="MySQL :3306\nSpringCloud_Sell\nproduct/order/user 表", shape=cylinder, fillcolor="#e2e3e5"];
+    redis [label="Redis :6379\ntoken_* / product_stock_*", shape=cylinder, fillcolor="#e2e3e5"];
+    mq [label="RabbitMQ :5672\nproductInfo / myQueue / myOrder / myMessage\nSpring Cloud Bus", fillcolor="#e2e3e5"];
+    zipkin [label="Zipkin :9411\n链路收集与展示", fillcolor="#f8d7da"];
+
+    client -> gw [label="统一入口 /myProduct/** /product/** /order/**"];
+    client -> user [label="登录直连 /login/**"];
+    gw -> product [label="lb://product"];
+    gw -> order [label="lb://order"];
+    order -> product [label="OpenFeign / RestTemplate"];
+    order -> mysql [label="JPA"];
+    product -> mysql [label="JPA"];
+    user -> mysql [label="JPA"];
+    order -> redis [label="token 鉴权缓存 / 库存缓存"];
+    product -> redis [style=dotted, color="#999999", label="库存缓存(key 由 MQ 通知)"];
+    product -> mq [label="productInfo 库存消息"];
+    order -> mq [label="消费 productInfo / Stream"];
+    gw -> redis [label="AuthSellerFilter 查 token_*"];
+    config -> mq [label="Bus 广播刷新", style=dotted, color="#999999"];
+    order -> eureka; product -> eureka; user -> eureka; gw -> eureka; config -> eureka;
+    order -> zipkin [label="Span", style=dotted, color="#999999"];
+    product -> zipkin [label="Span", style=dotted, color="#999999"];
+}

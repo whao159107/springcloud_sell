@@ -1,0 +1,18 @@
+digraph er_diagram {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.7];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    category [label="product_category\nPK category_id (auto_increment)\ncategory_name\ncategory_type (UNIQUE)\ncreate_time, update_time", fillcolor="#d4edda"];
+    product [label="product_info\nPK product_id\nproduct_name, product_price, product_stock\nproduct_description, product_icon, product_status\ncategory_type\ncreate_time, update_time", fillcolor="#d1ecf1"];
+    master [label="order_master\nPK order_id\nbuyer_name, buyer_phone, buyer_address\nbuyer_openid (INDEX)\norder_amount, order_status, pay_status\ncreate_time, update_time", fillcolor="#d1ecf1"];
+    detail [label="order_detail\nPK detail_id\norder_id (INDEX), product_id\nproduct_name, product_price, product_quantity, product_icon\ncreate_time, update_time", fillcolor="#d1ecf1"];
+    user [label="user_info\nPK id\nusername, password\nopenid (逻辑关联 buyer_openid)\nrole (1 买家 / 2 卖家)\ncreate_time, update_time", fillcolor="#fff3cd"];
+
+    category -> product [label="category_type 1:N"];
+    master -> detail [label="order_id 1:N"];
+    product -> detail [label="product_id 1:N（逻辑）"];
+    user -> master [label="openid ~ buyer_openid（逻辑，无外键）", style=dotted, color="#999999"];
+}
