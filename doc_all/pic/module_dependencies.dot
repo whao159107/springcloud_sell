@@ -1,0 +1,30 @@
+digraph module_dependencies {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.55];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    gw [label="api-gateway\nSpring Cloud Gateway", fillcolor="#fff3cd"];
+    order [label="order-server", fillcolor="#d1ecf1"];
+    pclient [label="product-client\nProductClient + Fallback", fillcolor="#d1ecf1"];
+    pcommon [label="product-common\nProductInfoOutput / DecreaseStockInput / JsonUtil", fillcolor="#d1ecf1"];
+    product [label="product-server", fillcolor="#d1ecf1"];
+    user [label="user-server", fillcolor="#d1ecf1"];
+    config [label="config", fillcolor="#d4edda"];
+    eureka [label="eurkea", fillcolor="#d4edda"];
+    client [label="client", fillcolor="#e8f0fe"];
+
+    order -> pclient [label="Feign 接口"];
+    order -> pcommon [label="DTO"];
+    pclient -> pcommon [label="DTO"];
+    product -> pcommon [label="DTO"];
+    order -> product [label="运行时 lb://product / Feign / RestTemplate"];
+    gw -> product [label="lb://product"];
+    gw -> order [label="lb://order"];
+    order -> config [label="Config Client", style=dotted, color="#999999"];
+    product -> config [label="Config Client", style=dotted, color="#999999"];
+    user -> config [label="Config Client", style=dotted, color="#999999"];
+    gw -> config [label="Config Client", style=dotted, color="#999999"];
+    order -> eureka; product -> eureka; user -> eureka; gw -> eureka; config -> eureka; client -> eureka;
+}

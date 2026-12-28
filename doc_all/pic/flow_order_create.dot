@@ -1,0 +1,30 @@
+digraph flow_order_create {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.4, ranksep=0.45];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    start [label="POST /order/create\n表单 name/phone/address/openid/items\n（经网关需 Cookie openid）", shape=ellipse, fillcolor="#e8f0fe"];
+    ctrl [label="OrderController.create\n@Valid OrderForm 校验", fillcolor="#d1ecf1"];
+    conv [label="OrderForm2OrderDTOConverter\nGson 解析 items -> List<OrderDetail>", fillcolor="#d1ecf1"];
+    svc [label="OrderServiceImpl.create\n生成 orderId", fillcolor="#d1ecf1"];
+    feign1 [label="productClient.listForOrder(productIdList)\nFeign -> product:8080", fillcolor="#fff3cd"];
+    calc [label="遍历明细计算总金额\n填充商品名称/价格/图标", fillcolor="#d1ecf1"];
+    saveDetail [label="orderDetailRepository.save(detail)\n订单明细入库（先于扣库存）", fillcolor="#d1ecf1"];
+    feign2 [label="productClient.decreaseStock(list)\nFeign -> product:8080", fillcolor="#fff3cd"];
+    pstock [label="product decreaseStockProcess\n查商品 -> 校验库存 -> 扣减保存 product_info", fillcolor="#d4edda"];
+    pmq [label="product decreaseStock\n发送 MQ productInfo（JSON 列表）", fillcolor="#d4edda"];
+    saveMaster [label="构造 OrderMaster\norderStatus=NEW(0), payStatus=WAIT(0)\norderMasterRepository.save", fillcolor="#d1ecf1"];
+    resp [label="返回 {code:0, data:{orderId}}", shape=ellipse, fillcolor="#d4edda"];
+    fail [label="任一步异常：\nOrderException / FeignException -> 500\n（明细可能已入库成孤儿数据）", fillcolor="#f8d7da"];
+
+    start -> ctrl -> conv -> svc;
+    svc -> feign1 -> calc -> saveDetail -> feign2;
+    feign2 -> pstock -> pmq;
+    feign2 -> saveMaster [label="扣库存成功"];
+    saveMaster -> resp;
+    ctrl -> fail [style=dotted, color="#999999", label="校验失败"];
+    pstock -> fail [style=dotted, color="#999999", label="库存不足/0商品"];
+    feign2 -> fail [style=dotted, color="#999999", label="超时/降级"];
+}

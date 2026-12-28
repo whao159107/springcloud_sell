@@ -1,0 +1,26 @@
+digraph flow_auth_login {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    login [label="GET /login/buyer?openid=abc\n或 /login/seller?openid=xyz\n（user:8083 直连）", shape=ellipse, fillcolor="#e8f0fe"];
+    check [label="已有 token Cookie？\n（只判 Cookie 存在）", shape=diamond, fillcolor="#fff3cd"];
+    shortcut [label="直接返回成功\n不查用户/Redis（已知局限）", fillcolor="#f8d7da"];
+    find [label="UserService.findByOpenid\nUserInfoRepository (where openid=?)", fillcolor="#d1ecf1"];
+    role [label="角色校验\n买家 role=1 / 卖家 role=2", shape=diamond, fillcolor="#fff3cd"];
+    err [label="LOGIN_FAIL(code=1)\nROLE_ERROR(code=2)", fillcolor="#f8d7da"];
+    token [label="token = UUID\nRedis SET token_{uuid}=openid TTL 7200s", fillcolor="#fff3cd"];
+    cookie [label="Set-Cookie: openid=xxx; token=uuid\nPath=/ MaxAge=7200", fillcolor="#d4edda"];
+    gw [label="api-gateway AuthBuyerFilter / AuthSellerFilter\n/order/create: Cookie openid 非空\n/order/finish: Cookie token 且 Redis token_{token} 非空", fillcolor="#fff3cd"];
+    finish [label="放行 -> lb://order / lb://product", fillcolor="#d4edda"];
+
+    login -> check;
+    check -> shortcut [label="是"];
+    check -> find [label="否"];
+    find -> role;
+    role -> err [label="不匹配/用户不存在"];
+    role -> token [label="匹配"];
+    token -> cookie -> gw -> finish;
+}

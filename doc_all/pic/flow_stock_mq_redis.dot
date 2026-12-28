@@ -1,0 +1,17 @@
+digraph flow_stock_mq_redis {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    orderReq [label="order 下单\nproductClient.decreaseStock(list)", shape=ellipse, fillcolor="#e8f0fe"];
+    decrease [label="product ProductServiceImpl.decreaseStock\n1. decreaseStockProcess 扣减 product_info 库存\n2. 转 List<ProductInfoOutput>\n3. amqpTemplate.convertAndSend(\"productInfo\", json)", fillcolor="#d1ecf1"];
+    queue [label="RabbitMQ 队列 productInfo\n（默认交换机 routingKey=productInfo）", fillcolor="#fff3cd"];
+    receiver [label="order ProductInfoReceiver\n@RabbitListener(queuesToDeclare=@Queue(\"productInfo\"))\nJson 解析 List<ProductInfoOutput>\nnull 则 warn 丢弃", fillcolor="#d4edda"];
+    redis [label="Redis\nSET product_stock_{productId} = stock", shape=cylinder, fillcolor="#e2e3e5"];
+    note [label="说明：product 扣库存失败抛 ProductException 不发消息；\nMQ 失败无补偿；Redis key 无 TTL；\n当前下单流程不读取该缓存", fillcolor="#f8d7da"];
+
+    orderReq -> decrease -> queue -> receiver -> redis;
+    receiver -> note [style=dotted, color="#999999"];
+}

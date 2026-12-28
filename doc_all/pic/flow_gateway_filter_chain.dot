@@ -1,0 +1,25 @@
+digraph flow_gateway_filter_chain {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.4, ranksep=0.4];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    req [label="HTTP 请求（:9000）", shape=ellipse, fillcolor="#e8f0fe"];
+    cors [label="CorsWebFilter（WebFilter）\n跨域预检/响应头", fillcolor="#d1ecf1"];
+    ignored [label="IgnoredPathFilter\norder = HIGHEST_PRECEDENCE\n命中 ignored-patterns -> 404", fillcolor="#fff3cd"];
+    buyer [label="AuthBuyerFilter\norder = HIGHEST_PRECEDENCE + 10\n/order/create 校验 Cookie openid 非空 -> 401", fillcolor="#fff3cd"];
+    seller [label="AuthSellerFilter\norder = HIGHEST_PRECEDENCE + 11\n/order/finish 校验 Cookie token + Redis token_{token}", fillcolor="#fff3cd"];
+    rate [label="RateLimitFilter\norder = HIGHEST_PRECEDENCE + 20\nGuava 100/s，超限抛 RateLimitException(500)", fillcolor="#fff3cd"];
+    route [label="路由匹配 & StripPrefix=1\nlb://product / lb://order（Eureka+LoadBalancer）", fillcolor="#d1ecf1"];
+    netty [label="NettyRoutingFilter\norder = LOWEST_PRECEDENCE 转发", fillcolor="#d1ecf1"];
+    header [label="AddResponseHeaderFilter\norder = LOWEST_PRECEDENCE - 1\n设置 X-Foo: UUID", fillcolor="#d4edda"];
+    write [label="NettyWriteResponseFilter\norder = -1 写出响应", fillcolor="#d1ecf1"];
+    resp [label="HTTP 响应（带 X-Foo）", shape=ellipse, fillcolor="#e8f0fe"];
+
+    req -> cors -> ignored -> buyer -> seller -> rate -> route -> netty -> header -> write -> resp;
+    ignored -> resp [label="404", style=dotted, color="#999999"];
+    buyer -> resp [label="401", style=dotted, color="#999999"];
+    seller -> resp [label="401", style=dotted, color="#999999"];
+    rate -> resp [label="限流异常 500", style=dotted, color="#999999"];
+}

@@ -1,0 +1,18 @@
+digraph flow_tracing {
+    rankdir=LR;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.6];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    client [label="客户端请求", shape=ellipse, fillcolor="#e8f0fe"];
+    order [label="order 服务\nSleuth 生成 traceId + 根 spanId\n日志 [order, traceId, spanId, exportable]", fillcolor="#d1ecf1"];
+    product [label="product 服务\n子 spanId, parentSpanId=order spanId\n日志 [product, traceId, spanId, ...]", fillcolor="#d4edda"];
+    zipkin [label="Zipkin Server :9411\nCollector -> Storage -> API/UI\nhttp://localhost:9411/zipkin/", fillcolor="#fff3cd"];
+
+    client -> order [label="HTTP"];
+    order -> product [label="Feign/RestTemplate\nB3 头传播 traceId/spanId"];
+    order -> zipkin [label="上报 Span（异步）", style=dotted, color="#999999"];
+    product -> zipkin [label="上报 Span（异步）", style=dotted, color="#999999"];
+    zipkin -> client [label="按 traceId 查询调用链", style=dotted, color="#999999"];
+}

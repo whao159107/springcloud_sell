@@ -1,0 +1,34 @@
+digraph flow_fault_tolerance {
+    rankdir=TB;
+    bgcolor="white";
+    graph [fontname="Microsoft YaHei", nodesep=0.45, ranksep=0.5];
+    node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="filled", fillcolor="#e2e3e5", color="#888888"];
+    edge [fontname="Microsoft YaHei", fontsize=9, color="#555555"];
+
+    hc [label="GET /getProductInfoList?number=N\nHystrixController", shape=ellipse, fillcolor="#e8f0fe"];
+    cb [label="CircuitBreakerFactory.create(\"getProductInfoList\")\nResilience4jConfig + HystrixProperties\nTimeLimiter: getProductInfoList=3000ms / default=1000ms\nCircuitBreaker: 失败率60% 窗口10 最少10次 休眠10s 半开5次", fillcolor="#fff3cd"];
+    run [label="circuitBreaker.run(supplier, throwable -> defaultFallback())", fillcolor="#d1ecf1"];
+    even [label="number % 2 == 0 ?", shape=diamond, fillcolor="#fff3cd"];
+    succ [label="返回 \"success\"\n计入成功统计", fillcolor="#d4edda"];
+    call [label="RestTemplate 直连\nhttp://127.0.0.1:8080/product/listForOrder\n(product sleep 2s)", fillcolor="#d1ecf1"];
+    time [label="超时 / 异常 / 断路器打开？", shape=diamond, fillcolor="#fff3cd"];
+    ok [label="返回商品 JSON", fillcolor="#d4edda"];
+    fb [label="defaultFallback()\n\"默认提示：太拥挤了，请稍后再试~~\"", fillcolor="#f8d7da"];
+    metrics [label="Actuator + Micrometer\n/actuator/metrics/resilience4j.circuitbreaker.*\n(替代 Hystrix Dashboard)", fillcolor="#e2e3e5"];
+
+    hc -> cb -> run -> even;
+    even -> succ [label="是"];
+    even -> call [label="否"];
+    call -> time;
+    time -> ok [label="否"];
+    time -> fb [label="是"];
+    cb -> metrics [style=dotted, color="#999999"];
+
+    subgraph cluster_feign {
+        label="10-6 Feign 降级（order 调用 ProductClient）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+        f1 [label="feign.circuitbreaker.enabled=true\n@FeignClient(name=product, fallback=ProductClientFallback.class)", fillcolor="#fff3cd"];
+        f2 [label="product 异常/超时/熔断 -> ProductClientFallback\nlistForOrder->null, decreaseStock->空实现, productMsg->null", fillcolor="#f8d7da"];
+        f1 -> f2;
+    }
+}
